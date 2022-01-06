@@ -1,0 +1,134 @@
+<!--
+ * @Description: 新建标签
+ * @Version: 2.0
+ * @Autor: liuhongbin
+ * @Date: 2021-11-15 16:16:34
+ * @LastEditors: liuhongbin
+ * @LastEditTime: 2022-01-06 15:45:31
+-->
+<template>
+  <el-dialog
+    title="新建标签"
+    width="500px"
+    :visible="dialogVisible"
+    @close="close"
+    @create="submitForm"
+  >
+    <el-form
+      ref="form"
+      :model="form"
+      :rules="rules"
+      label-width="70px"
+    >
+      <el-form-item
+        label="标签名:"
+        prop="labelname"
+      >
+        <el-input
+          v-model="form.labelname"
+          size="medium"
+          placeholder="请输入标签名"
+          @keydown="keydown"
+        >
+        </el-input>
+      </el-form-item>
+    </el-form>
+    <!-- footer -->
+    <span
+      slot="footer"
+      class="dialog-footer"
+    >
+      <el-button
+        size="mini"
+        @click="close"
+      >
+        取 消
+      </el-button>
+      <el-button
+        size="mini"
+        type="primary"
+        :loading="subLoading"
+        @click="submitForm"
+      >
+        确 定
+      </el-button>
+    </span>
+  </el-dialog>
+</template>
+
+<script>
+// import { get } from 'vuex-pathify';
+import { createTag } from '@/api/image.service'
+
+export default {
+  name: 'CreateLabel',
+  props: {
+    annotationId: { type: String, default: '' },
+    picId: { type: String, default: '' }
+  },
+  data() {
+    return {
+      form: {},
+      dialogVisible: false,
+      subLoading: false,
+      rules: {
+        labelname: [
+          { required: true, message: '请输入标签名', trigger: 'blur' }
+        ]
+      },
+      space: {
+        id: 'aa1ef62b-ac37-426d-9050-afd945bbeafc'
+      }
+    }
+  },
+  computed: {
+    // ...get('space/*')
+  },
+  methods: {
+    show() {
+      this.dialogVisible = true
+    },
+    close() {
+      this.resetForm()
+      this.$emit('close')
+    },
+    keydown(e) {
+      // eslint-disable-next-line
+      e.target.value = e.target.value.replace(/[`~!@#$%^&*()_\-+=<>?:"{}|,.\/;'\\[\]·~！@#￥%……&*（）——\-+={}|《》？：“”【】、；‘’，。、]/g, "");
+    },
+    submitForm() {
+      this.$refs.form.validate((valid) => {
+        if (valid) {
+          const params = {
+            name: this.form.labelname,
+            annotation_task_id: this.annotationId,
+            annotation_picture_id: '',
+            tag_info: {}
+          }
+          this.createLabel(params)
+        }
+        return false
+      })
+    },
+    createLabel(params) {
+      this.subLoading = true
+      createTag(this.space.id, params).then(() => {
+        this.$emit('toGetTaskTagsList')
+        this.close()
+      }).finally(() => {
+        this.subLoading = false
+      })
+    },
+    resetForm() {
+      this.$refs.form.resetFields()
+      this.dialogVisible = false
+    }
+  }
+}
+</script>
+
+<style lang="scss">
+.label-input {
+  width: 520px !important;
+}
+</style>

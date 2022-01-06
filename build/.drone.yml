@@ -1,0 +1,31 @@
+kind: pipeline
+name: update submodule
+type: docker
+
+steps:
+  - name: update
+    image: curlimages/curl
+    pull: if-not-exists
+    environment:
+      GITLAB_TOKEN:
+        from_secret: gitlab_token
+    commands:
+      - 'curl https://gitlab.daocloud.cn/api/v4/projects/mesh%2Fdsm/repository/submodules/dsm-mc%2Fmulticluster-fe -H "PRIVATE-TOKEN: $GITLAB_TOKEN"  -X PUT -d "branch=develop-2.0&commit_sha=${DRONE_COMMIT_SHA}&commit_message=auto update multicluster-fe submodule@$(date)"'
+    when:
+      branch:
+        - dev
+
+  - name: update fix and feature branch
+    image: curlimages/curl
+    pull: if-not-exists
+    environment:
+      GITLAB_TOKEN:
+        from_secret: gitlab_token
+    commands:
+      - 'curl https://gitlab.daocloud.cn/api/v4/projects/mesh%2Fdsm/repository/branches -H "PRIVATE-TOKEN: $GITLAB_TOKEN"  -X POST -d "branch=${DRONE_BRANCH}&ref=develop-2.0"'
+      - 'curl https://gitlab.daocloud.cn/api/v4/projects/mesh%2Fdsm/repository/submodules/dsm-mc%2Fmulticluster-fe -H "PRIVATE-TOKEN: $GITLAB_TOKEN"  -X PUT -d "branch=${DRONE_BRANCH}&commit_sha=${DRONE_COMMIT_SHA}&commit_message=auto update multicluster-fe submodule@$(date)"'
+    when:
+      branch:
+        - feature/*
+        - fix/*
+        - release/*
