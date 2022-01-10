@@ -4,7 +4,7 @@
  * @Autor: liuhongbin
  * @Date: 2022-01-06 15:08:05
  * @LastEditors: liuhongbin
- * @LastEditTime: 2022-01-06 17:22:28
+ * @LastEditTime: 2022-01-07 10:51:49
 -->
 <template>
   <div class="manual-annotation-detail">
@@ -176,7 +176,7 @@ export default {
     // this.currentIndex = this.$route.params.picIndex
     this.annotationId = 'faed26d3-6301-49f6-b27c-76bd948bad53'
     this.currentIndex = 1
-    this.initCanvas()
+    // this.initCanvas()
     this.getAnnotationInfo()
   },
 
@@ -261,17 +261,6 @@ export default {
       this.tagValue = val
       this.annotationLabelListShow = val ? this.annotationLabelList.filter(item => item.name.includes(val)) : this.annotationLabelList
     },
-    // 回退
-    back() {
-      this.$tool.go({
-        name: 'ManualAnnotationDetailList'
-      })
-    },
-
-    // 之前逻辑
-    getReSultNumber(index) {
-      return `${index + 1}：`
-    },
     // 获取当前标注的相关信息
     getAnnotationInfo(isStart) {
       getInfo(this.space.id, this.annotationId).then((res) => {
@@ -302,7 +291,8 @@ export default {
         canvas.width = this.imgWidth / this.scale
         canvas.height = this.imgHeight / this.scale
         c.drawImage(img, 0, 0, canvas.width, canvas.height)
-        this.drawImg()
+        // 获取标注
+        this.getPicAnnotation()
         console.log('初始化绘制')
       }
 
@@ -426,19 +416,34 @@ export default {
     },
 
     // 调整导入图片的大小
+    // transformImgSize(width, height) {
+    //   if (width > this.maxWidth && height > this.maxHeight) {
+    //     const scaleX = width / this.maxWidth
+    //     const scaleY = height / this.maxHeight
+    //     this.scale = scaleX > scaleY ? scaleX : scaleY
+    //   } else if (width > this.maxWidth) {
+    //     this.scale = width / this.maxWidth
+    //   } else if (height > this.maxHeight) {
+    //     this.scale = height / this.maxHeight
+    //   }
+    //   console.log('scale', this.scale)
+    // },
     transformImgSize(width, height) {
-      if (width > this.maxWidth && height > this.maxHeight) {
+      if (width >= this.maxWidth && height >= this.maxHeight) {
         const scaleX = width / this.maxWidth
         const scaleY = height / this.maxHeight
         this.scale = scaleX > scaleY ? scaleX : scaleY
-      } else if (width > this.maxWidth) {
+      } else if (width >= this.maxWidth && height < this.maxHeight) {
         this.scale = width / this.maxWidth
-      } else if (height > this.maxHeight) {
+      } else if (height >= this.maxHeight && width < this.maxWidth) {
         this.scale = height / this.maxHeight
+      } else if (width < this.maxWidth && height < this.maxHeight) {
+        const scaleX = width / this.maxWidth
+        const scaleY = height / this.maxHeight
+        this.scale = scaleX > scaleY ? scaleX : scaleY
+        console.log(11111, scaleX, scaleY, this.scale)
       }
-      console.log('scale', this.scale)
     },
-
     // 画框
     drawRect(x, y, width, height) {
       var c = document.getElementById('canvas').getContext('2d')
@@ -502,6 +507,7 @@ export default {
 
       console.log('annotationLabelList', this.annotationLabelList)
       this.annotationLabelList.forEach((annotationItem) => {
+        // 绘制
         annotationItem.tag_info.shapes.forEach((shapeItem) => {
           let previousPointX = 0
           let previousPointY = 0
@@ -669,13 +675,8 @@ export default {
         }
         this.imgData = res.data
         this.imgUrl = res.data.path
-        if (JSON.stringify(res.data.property) !== '{}') {
-          const imageWidth = res.data.property.image_width
-          const imageHeight = res.data.property.image_height
-          this.transformImgSize(imageWidth, imageHeight)
-        }
-        // 把用户之前画的点重新标在图上
-        this.getPicAnnotation()
+        // canvas初始化
+        this.initCanvas()
       }).finally(() => {
         this.canvasLoading = false
       })
@@ -690,8 +691,6 @@ export default {
             // 标注适应
             tagItem.tag_info.shapes.forEach((shapeItem) => {
               shapeItem.points.forEach((pointItem) => {
-                // pointItem[0] = Math.round( pointItem[0]/this.scale);
-                // pointItem[1] = Math.round( pointItem[1]/this.scale);
                 pointItem[0] = Number((pointItem[0] / this.scale).toFixed(2))
                 pointItem[1] = Number((pointItem[1] / this.scale).toFixed(2))
               })
@@ -702,11 +701,10 @@ export default {
             }
           }
         })
-
         this.annotationLabelList = res.data.picture_tags
         this.annotationLabelListShow = res.data.picture_tags
-
-        this.initCanvas()
+        // 绘制
+        this.drawImg()
       }).finally(() => {
         this.tagsLoading = false
       })

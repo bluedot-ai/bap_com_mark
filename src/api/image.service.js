@@ -4,7 +4,7 @@
  * @Autor: liuhongbin
  * @Date: 2022-01-05 14:12:13
  * @LastEditors: liuhongbin
- * @LastEditTime: 2022-01-06 17:16:03
+ * @LastEditTime: 2022-01-07 10:47:24
  */
 import request from '@/utils/request'
 import { version } from './config'
@@ -67,7 +67,7 @@ export function saveImgInfo(spaceId, params) {
   return request({
     url: `${version}/spaces/${spaceId}/annotation_task/picture/save`,
     method: 'post',
-    params
+    data: params
   })
 }
 
@@ -80,7 +80,7 @@ export function createTag(spaceId, params) {
   return request({
     url: `${version}/spaces/${spaceId}/annotation_tags`,
     method: 'post',
-    params
+    data: params
   })
 }
 
@@ -93,6 +93,6 @@ export function deleteTag(spaceId, annotationId, params) {
   return request({
     url: `${version}/spaces/${spaceId}/annotation_tags/${annotationId}`,
     method: 'delete',
-    params
+    data: params
   })
 }
