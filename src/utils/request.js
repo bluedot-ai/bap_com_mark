@@ -4,7 +4,7 @@
  * @Autor: mayako
  * @Date: 2021-01-15 15:54:00
  * @LastEditors: liuhongbin
- * @LastEditTime: 2022-01-05 17:29:01
+ * @LastEditTime: 2022-01-11 16:56:32
  */
 import axios from 'axios'
 import { Message } from 'dao-ui-p'
@@ -53,10 +53,8 @@ const service = axios.create({
 service.interceptors.request.use(
   (config) => {
     if (_localStorage.auth_token) {
-      config.headers['token'] = _localStorage.auth_token
-      // config.headers['Authorization'] = _localStorage.auth_token
+      config.headers['Authorization'] = 'Bearer ' + _localStorage.auth_token
     }
-    config.headers['Authorization'] = 'Bearer eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJ1c2VyX2lkIjoiODQwNzEyNmUtZDgyMy00N2Q4LWI2ODEtYTI2MDU2M2E0MDE0IiwiZXhwaXJlZF9hdCI6MTY0MTQxMDY1Mn0.H90evZBPlTly7c-JtL2IMNDsgPuzMgJKA6aSlYLwRWM'
     return config
   },
   error => Promise.reject(error)

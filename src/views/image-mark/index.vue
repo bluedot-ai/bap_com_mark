@@ -4,7 +4,7 @@
  * @Autor: liuhongbin
  * @Date: 2022-01-06 15:08:05
  * @LastEditors: liuhongbin
- * @LastEditTime: 2022-01-07 10:51:49
+ * @LastEditTime: 2022-01-11 17:17:33
 -->
 <template>
   <div class="manual-annotation-detail">
@@ -70,9 +70,9 @@
   </div>
 </template>
 <script>
-// import { get } from 'vuex-pathify';
 import CreateLabel from './components/create-label.vue'
 import DeleteLabel from './components/delete-label.vue'
+import { _localStorage } from '@/plugins/storage'
 // api
 import {
   getInfo,
@@ -156,14 +156,11 @@ export default {
       isFinished: false, // 判断该多边形是否画完
       recognitionStatus: false,
       averageAccuracy: 0,
-      space: {
-        id: 'aa1ef62b-ac37-426d-9050-afd945bbeafc'
-      }
+      spaceId: _localStorage.space_id
     }
   },
 
   computed: {
-    // ...get('space/*'),
     getPercentage() {
       return Math.floor(this.currentIndex / this.annotationInfo.total * 100) || 0
     }
@@ -172,11 +169,11 @@ export default {
     this.dynamicsizes()
   },
   mounted() {
-    // this.annotationId = this.$route.params.id
-    // this.currentIndex = this.$route.params.picIndex
-    this.annotationId = 'faed26d3-6301-49f6-b27c-76bd948bad53'
-    this.currentIndex = 1
-    // this.initCanvas()
+    // 当前用户名
+    console.log(_localStorage.userName)
+    this.annotationId = _localStorage.annotation_id
+    this.currentIndex = _localStorage.currentIndex
+    // 获取标注信息
     this.getAnnotationInfo()
   },
 
@@ -263,7 +260,7 @@ export default {
     },
     // 获取当前标注的相关信息
     getAnnotationInfo(isStart) {
-      getInfo(this.space.id, this.annotationId).then((res) => {
+      getInfo(this.spaceId, this.annotationId).then((res) => {
         this.annotationInfo = res.data
         this.averageAccuracy = res.data.average_accuracy ? Number(res.data.average_accuracy * 100).toFixed(2) : '0.00'
         this.collectPicList = res.data.collected_image_list || []
@@ -414,20 +411,7 @@ export default {
         }
       }
     },
-
     // 调整导入图片的大小
-    // transformImgSize(width, height) {
-    //   if (width > this.maxWidth && height > this.maxHeight) {
-    //     const scaleX = width / this.maxWidth
-    //     const scaleY = height / this.maxHeight
-    //     this.scale = scaleX > scaleY ? scaleX : scaleY
-    //   } else if (width > this.maxWidth) {
-    //     this.scale = width / this.maxWidth
-    //   } else if (height > this.maxHeight) {
-    //     this.scale = height / this.maxHeight
-    //   }
-    //   console.log('scale', this.scale)
-    // },
     transformImgSize(width, height) {
       if (width >= this.maxWidth && height >= this.maxHeight) {
         const scaleX = width / this.maxWidth
@@ -660,7 +644,7 @@ export default {
       this.isEdit = false
 
       this.canvasLoading = true
-      getImgInfo(this.space.id, this.annotationId, index).then((res) => {
+      getImgInfo(this.spaceId, this.annotationId, index).then((res) => {
         // 获取图片标签
         this.pictureId = res.data.id
         // 本地暂时写死IP和Port
@@ -684,7 +668,7 @@ export default {
     // 获取图片标注
     getPicAnnotation() {
       this.tagsLoading = true
-      getPicAnnotation(this.space.id, this.annotationId, this.pictureId).then((res) => {
+      getPicAnnotation(this.spaceId, this.annotationId, this.pictureId).then((res) => {
         res.data.picture_tags.forEach((tagItem) => {
           tagItem.expend = false
           if (tagItem.tag_info && JSON.stringify(tagItem.tag_info) !== '{}') {
@@ -718,7 +702,7 @@ export default {
     // 上一页
     previousImg() {
       // 为了更新进度
-      getInfo(this.space.id, this.annotationId).then((res) => {
+      getInfo(this.spaceId, this.annotationId).then((res) => {
         this.annotationInfo = res.data
         this.collectPicList = res.data.collected_image_list || []
 
@@ -749,7 +733,7 @@ export default {
     // 下一张
     nextImg(isInit) {
       // 为了更新进度
-      getInfo(this.space.id, this.annotationId).then((res) => {
+      getInfo(this.spaceId, this.annotationId).then((res) => {
         this.annotationInfo = res.data
         this.collectPicList = res.data.collected_image_list || []
         this.averageAccuracy = Number(res.data.average_accuracy * 100).toFixed(2)
@@ -815,7 +799,7 @@ export default {
       })
       imgInfo.annotation_info = annotation_info
       console.log('imgInfo', imgInfo)
-      saveImgInfo(this.space.id, imgInfo).then(() => {
+      saveImgInfo(this.spaceId, imgInfo).then(() => {
         console.log('save finish !', new Date().getTime())
       })
     },
@@ -870,159 +854,6 @@ export default {
 }
 </script>
 <style lang="scss" scoped>
-.manual-annotation-detail {
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-  .detail-container {
-    display: flex;
-    background-color: #fff;
-    .annotation-content {
-      // width: 880px;
-      padding: 20px 0px 0 0;
-      border-right: 1px solid #e4e7ed;
-      box-sizing: border-box;
-      .annotation-check-box {
-        display: flex;
-        align-items: center;
-        margin: 0 20px 10px 0px;
-        .annotation-operate {
-          display: flex;
-          justify-content: center;
-          align-items: center;
-          transform: translateX(10%);
-          width: calc(100% - 190px);
-        }
-        .oper-btn {
-          width: 190px;
-          text-align: right;
-        }
-        .annotation-operate-number {
-          margin: 0px 5px 0 10px;
-          font-size: 14px;
-        }
-        .annotation-operate-skip {
-          margin: 0px 10px 0 0;
-        }
-        .input-skip {
-          width: 35px;
-        }
-      }
-
-      .annotation-canvas-container {
-        width: 100%;
-        height: 100%;
-      }
-      .annotation-canvas {
-        // width: 880px;
-        // height: 600px;
-        // line-height: 600px;
-        // text-align: center;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        background-color: #3c3838;
-        position: relative;
-        // float: left;
-        canvas {
-          // transform: translateY(50%);
-          // margin-top: -50%;
-        }
-      }
-    }
-    .annotation-label {
-      // width: calc(100% - 880px);
-    }
-    .annotation-title {
-      padding: 0 20px 10px 20px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      border-bottom: 1px solid #e4e7ed;
-    }
-    .content-tags-search {
-      padding: 10px 20px 20px 20px;
-    }
-    .label-list-container {
-      height: calc(100vh - 265px);
-      overflow: hidden;
-      padding-top: 15px;
-      .list-container-scroll {
-        height: 100%;
-        overflow: scroll;
-      }
-    }
-    // 手风琴
-    .label-list-item {
-      width: calc(100% -2px);
-      border: 1px solid #e4e7ed;
-      border-radius: 3px;
-      margin-bottom: 5px;
-      .list-item-top {
-        height: 36px;
-        display: flex;
-        padding: 0 5px;
-        align-items: center;
-        justify-content: space-between;
-        .label-name {
-          display: flex;
-          align-items: center;
-          margin-right: 5px;
-          font-size: 14px;
-          width: calc(100% - 80px);
-          /deep/ .el-radio__label {
-            display: none;
-          }
-          .label-tag-name {
-            width: calc(100% - 10px);
-            margin-left: 10px;
-            color: #606266;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-          }
-        }
-        .label-checked {
-          margin-right: 5px;
-        }
-        .label-expend {
-          width: 70px;
-          font-size: 13px;
-          user-select: none;
-          color: #656a72;
-          cursor: pointer;
-        }
-      }
-      .label-annotation-content {
-        padding: 15px;
-        .annotation-content-list {
-          margin-top: 10px;
-          font-size: 14px;
-          line-height: 26px;
-          color: #272727;
-          overflow: hidden;
-          .item {
-            width: 100%;
-            padding: 0;
-            box-sizing: border-box;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-            overflow: hidden;
-          }
-          .item:hover {
-            background-color: #eff4ff;
-          }
-          .del {
-            display: inline-block;
-            width: 16px;
-            color: #ef4646;
-            text-align: center;
-            cursor: pointer;
-          }
-        }
-      }
-    }
-  }
-}
+@import './index.scss';
 </style>
 
