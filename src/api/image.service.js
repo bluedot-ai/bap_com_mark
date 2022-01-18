@@ -3,8 +3,8 @@
  * @Version: 2.0
  * @Autor: liuhongbin
  * @Date: 2022-01-05 14:12:13
- * @LastEditors: liuhongbin
- * @LastEditTime: 2022-01-07 10:47:24
+ * @LastEditors: liyumeng
+ * @LastEditTime: 2022-01-18 16:45:22
  */
 import request from '@/utils/request'
 import { version } from './config'
@@ -16,7 +16,19 @@ import { version } from './config'
    */
 export function getInfo(spaceId, annotationId) {
   return request({
-    url: `${version}/spaces/${spaceId}/annotation_task/manual/${annotationId}`,
+    url: `${version}/spaces/${spaceId}/annotation_task/detail/${annotationId}`,
+    method: 'get'
+  })
+}
+
+/**
+   * 获取图片列表
+   * @param {String} spaceId
+   * @param {String} annotationId
+   */
+export function getImageList(spaceId, annotationId) {
+  return request({
+    url: `${version}/spaces/${spaceId}/annotation_task/file/${annotationId}`,
     method: 'get'
   })
 }
@@ -27,9 +39,9 @@ export function getInfo(spaceId, annotationId) {
    * @param {String} annotationId
    * @param {String} pictureIndex
    */
-export function getImgInfo(spaceId, annotationId, pictureIndex) {
+export function getImgInfo(spaceId, annotationId) {
   return request({
-    url: `${version}/spaces/${spaceId}/annotation_tags/picture/${annotationId}/${pictureIndex}`,
+    url: `${version}/spaces/${spaceId}/annotation_task/file/detail/${annotationId}`,
     method: 'get'
   })
 }
@@ -63,11 +75,11 @@ export function getPicAnnotation(spaceId, annotationId, pictureId) {
    * @param {String} spaceId
    * @param {String} params
    */
-export function saveImgInfo(spaceId, params) {
+export function saveImgInfo(spaceId, data) {
   return request({
-    url: `${version}/spaces/${spaceId}/annotation_task/picture/save`,
+    url: `${version}/spaces/${spaceId}/annotation_task/file/save`,
     method: 'post',
-    data: params
+    data
   })
 }
 

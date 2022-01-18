@@ -3,8 +3,8 @@
  * @Version: 2.0
  * @Autor: liuhongbin
  * @Date: 2022-01-06 15:08:05
- * @LastEditors: liuhongbin
- * @LastEditTime: 2022-01-11 17:17:33
+ * @LastEditors: liyumeng
+ * @LastEditTime: 2022-01-18 16:49:13
 -->
 <template>
   <div class="manual-annotation-detail">
@@ -78,7 +78,8 @@ import {
   getInfo,
   getImgInfo,
   getPicAnnotation,
-  saveImgInfo
+  saveImgInfo,
+  getImageList
 } from '@/api/image.service'
 
 export default {
@@ -173,11 +174,15 @@ export default {
     console.log(_localStorage.userName)
     this.annotationId = _localStorage.annotation_id
     this.currentIndex = _localStorage.currentIndex
+    this.getImageList()
     // 获取标注信息
     this.getAnnotationInfo()
   },
 
   methods: {
+    getImageList() {
+      getImageList(this.spaceId, this.annotationId)
+    },
     // 根据分辨率获取缩略图首屏数据
     dynamicsizes() {
       // 分辨率界限
@@ -261,7 +266,8 @@ export default {
     // 获取当前标注的相关信息
     getAnnotationInfo(isStart) {
       getInfo(this.spaceId, this.annotationId).then((res) => {
-        this.annotationInfo = res.data
+        this.annotationInfo = res.data.data
+        console.log(this.annotationInfo)
         this.averageAccuracy = res.data.average_accuracy ? Number(res.data.average_accuracy * 100).toFixed(2) : '0.00'
         this.collectPicList = res.data.collected_image_list || []
         // 收藏时不调用下面接口
@@ -652,7 +658,7 @@ export default {
         this.localPath = res.data.path
         if (window.location.hostname === 'localhost') {
           // const api = process.env.VUE_APP_API_ANNOTATION
-          const api = 'http://10.50.120.3:8081'
+          const api = 'http://10.50.120.5:38449'
           res.data.path = `${api}${res.data.path}`
         } else {
           res.data.path = `${window.location.origin}${res.data.path}`
@@ -703,7 +709,7 @@ export default {
     previousImg() {
       // 为了更新进度
       getInfo(this.spaceId, this.annotationId).then((res) => {
-        this.annotationInfo = res.data
+        this.annotationInfo = res.data.data
         this.collectPicList = res.data.collected_image_list || []
 
         if (this.collectStatus && this.collectPicList.length > 0) {
@@ -734,7 +740,7 @@ export default {
     nextImg(isInit) {
       // 为了更新进度
       getInfo(this.spaceId, this.annotationId).then((res) => {
-        this.annotationInfo = res.data
+        this.annotationInfo = res.data.data
         this.collectPicList = res.data.collected_image_list || []
         this.averageAccuracy = Number(res.data.average_accuracy * 100).toFixed(2)
         if (this.collectStatus && this.collectPicList.length > 0) {
