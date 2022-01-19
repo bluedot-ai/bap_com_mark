@@ -3,8 +3,8 @@
  * @Version: 2.0
  * @Autor: liuhongbin
  * @Date: 2022-01-06 15:08:05
- * @LastEditors: liuhongbin
- * @LastEditTime: 2022-01-11 17:17:33
+ * @LastEditors: liyumeng
+ * @LastEditTime: 2022-01-19 17:44:05
 -->
 <template>
   <div class="manual-annotation-detail">
@@ -78,7 +78,8 @@ import {
   getInfo,
   getImgInfo,
   getPicAnnotation,
-  saveImgInfo
+  saveImgInfo,
+  getImageList
 } from '@/api/image.service'
 
 export default {
@@ -98,10 +99,11 @@ export default {
       isEdit: false, // 图片是否修改
       tagsLoading: false,
       canvasLoading: false, // canvasloading
-
+      imageList: [],
       // 之前逻辑
       annotationId: '',
       annotationInfo: {},
+      fileId: '',
       currentIndex: '', // 当前图片的index
       localPath: '',
       imgUrl: '',
@@ -124,8 +126,6 @@ export default {
       points: [], // 要传给后端的所有数据
       lineColor: 'rgb(255, 0, 0)', // 框的颜色,
       imgData: '',
-      collectStatus: false, // 收藏夹状态
-      collectPicList: [],
       skipNumber: '', // 跳转数量
       projectInfoStatus: false,
       checked: false,
@@ -155,29 +155,27 @@ export default {
       endPointY: undefined,
       isFinished: false, // 判断该多边形是否画完
       recognitionStatus: false,
-      averageAccuracy: 0,
       spaceId: _localStorage.space_id
-    }
-  },
-
-  computed: {
-    getPercentage() {
-      return Math.floor(this.currentIndex / this.annotationInfo.total * 100) || 0
     }
   },
   created() {
     this.dynamicsizes()
   },
-  mounted() {
+  async mounted() {
     // 当前用户名
-    console.log(_localStorage.userName)
     this.annotationId = _localStorage.annotation_id
-    this.currentIndex = _localStorage.currentIndex
+    // this.currentIndex = _localStorage.currentIndex
+    this.fileId = _localStorage.file_id
+    await this.getImageList()
     // 获取标注信息
     this.getAnnotationInfo()
   },
 
   methods: {
+    async getImageList() {
+      const res = await getImageList(this.spaceId, this.annotationId)
+      this.imageList = res.data.data || []
+    },
     // 根据分辨率获取缩略图首屏数据
     dynamicsizes() {
       // 分辨率界限
@@ -259,15 +257,11 @@ export default {
       this.annotationLabelListShow = val ? this.annotationLabelList.filter(item => item.name.includes(val)) : this.annotationLabelList
     },
     // 获取当前标注的相关信息
-    getAnnotationInfo(isStart) {
+    getAnnotationInfo() {
       getInfo(this.spaceId, this.annotationId).then((res) => {
-        this.annotationInfo = res.data
-        this.averageAccuracy = res.data.average_accuracy ? Number(res.data.average_accuracy * 100).toFixed(2) : '0.00'
-        this.collectPicList = res.data.collected_image_list || []
+        this.annotationInfo = res.data.data
         // 收藏时不调用下面接口
-        if (!isStart) {
-          this.startAnnotation()
-        }
+        this.startAnnotation()
       })
     },
 
@@ -642,23 +636,29 @@ export default {
       this.points = []
       this.scale = 1
       this.isEdit = false
-
+      const finds = this.imageList.findIndex(i => i.id === this.fileId)
+      this.currentIndex = index || (finds === -1 ? 1 : finds + 1)
+      this.fileId = this.imageList[this.currentIndex - 1] ? this.imageList[this.currentIndex - 1].id : ''
+      const params = {
+        annotation_file_id: this.fileId
+      }
       this.canvasLoading = true
-      getImgInfo(this.spaceId, this.annotationId, index).then((res) => {
+      getImgInfo(this.spaceId, this.annotationId, params).then((res) => {
         // 获取图片标签
-        this.pictureId = res.data.id
+        this.pictureId = res.data.data.id
+        _localStorage.file_id = this.fileId
         // 本地暂时写死IP和Port
-        this.currentIndex = index
-        this.localPath = res.data.path
+        // this.currentIndex = index
         if (window.location.hostname === 'localhost') {
           // const api = process.env.VUE_APP_API_ANNOTATION
-          const api = 'http://10.50.120.3:8081'
-          res.data.path = `${api}${res.data.path}`
+          const api = 'http://10.50.120.5:38449'
+          res.data.data.path = `${api}${res.data.data.file_paths.file_url}`
         } else {
-          res.data.path = `${window.location.origin}${res.data.path}`
+          res.data.data.path = `${window.location.origin}${res.data.path}`
         }
-        this.imgData = res.data
-        this.imgUrl = res.data.path
+        // this.imgData = res.data.data
+        this.imgUrl = res.data.data.path
+        console.log(this.imgUrl)
         // canvas初始化
         this.initCanvas()
       }).finally(() => {
@@ -668,25 +668,59 @@ export default {
     // 获取图片标注
     getPicAnnotation() {
       this.tagsLoading = true
-      getPicAnnotation(this.spaceId, this.annotationId, this.pictureId).then((res) => {
-        res.data.picture_tags.forEach((tagItem) => {
-          tagItem.expend = false
-          if (tagItem.tag_info && JSON.stringify(tagItem.tag_info) !== '{}') {
+      const annotation_file_id = this.imageList[this.currentIndex - 1].id
+      const params = {
+        annotation_file_id
+      }
+      getPicAnnotation(this.spaceId, this.annotationId, params).then((res) => {
+        console.log(res.data.data.label_info, 99)
+        const temp = []
+        for (const i in res.data.data.label_info) {
+          const tagItem = res.data.data.label_info[i]
+          // tagItem.expend = false
+          if (tagItem.annotation_info && JSON.stringify(tagItem.annotation_info) !== '{}') {
             // 标注适应
-            tagItem.tag_info.shapes.forEach((shapeItem) => {
+            tagItem.annotation_info.shapes.forEach((shapeItem) => {
               shapeItem.points.forEach((pointItem) => {
                 pointItem[0] = Number((pointItem[0] / this.scale).toFixed(2))
                 pointItem[1] = Number((pointItem[1] / this.scale).toFixed(2))
               })
             })
           } else {
-            tagItem.tag_info = {
+            tagItem.annotation_info = {
               shapes: []
             }
           }
-        })
-        this.annotationLabelList = res.data.picture_tags
-        this.annotationLabelListShow = res.data.picture_tags
+
+          temp.push({
+            expend: false,
+            annotation_file_id: tagItem.annotation_file_id,
+            id: tagItem.id,
+            name: tagItem.name,
+            annotation_info: tagItem.annotation_info,
+            annotation_task_id: tagItem.annotation_task_id
+          })
+        }
+        this.annotationLabelList = temp
+        this.annotationLabelListShow = temp
+        // res.data.picture_tags.forEach((tagItem) => {
+        //   tagItem.expend = false
+        //   if (tagItem.tag_info && JSON.stringify(tagItem.tag_info) !== '{}') {
+        //     // 标注适应
+        //     tagItem.tag_info.shapes.forEach((shapeItem) => {
+        //       shapeItem.points.forEach((pointItem) => {
+        //         pointItem[0] = Number((pointItem[0] / this.scale).toFixed(2))
+        //         pointItem[1] = Number((pointItem[1] / this.scale).toFixed(2))
+        //       })
+        //     })
+        //   } else {
+        //     tagItem.tag_info = {
+        //       shapes: []
+        //     }
+        //   }
+        // })
+        // this.annotationLabelList = res.data.picture_tags
+        // this.annotationLabelListShow = res.data.picture_tags
         // 绘制
         this.drawImg()
       }).finally(() => {
@@ -697,71 +731,46 @@ export default {
       this.points = []
       this.scale = 1
 
-      this.getImgInfo(this.currentIndex)
+      this.getImgInfo()
     },
     // 上一页
     previousImg() {
       // 为了更新进度
-      getInfo(this.spaceId, this.annotationId).then((res) => {
-        this.annotationInfo = res.data
-        this.collectPicList = res.data.collected_image_list || []
-
-        if (this.collectStatus && this.collectPicList.length > 0) {
-          if (this.currentIndex === this.collectPicList[0]) {
-            this.collectStatus = false
-            this.currentIndex = Number(this.currentIndex) - 1
-          } else {
-            this.currentIndex = this.collectPicList[this.collectPicList.indexOf(`${this.currentIndex}`) - 1]
-          }
-        } else {
-          this.collectStatus = false
-          this.currentIndex = Number(this.imgData.index) - 1
-        }
-        // 边界判断
-        if (this.currentIndex < 1) {
-          this.currentIndex = 1
-          this.$message({
-            showClose: true,
-            message: '当前是第一张',
-            type: 'warning'
-          })
-        }
-        // 获取图片详情
-        this.getImgInfo(this.currentIndex)
-      })
+      // getInfo(this.spaceId, this.annotationId).then((res) => {
+      //   this.annotationInfo = res.data.data
+      this.currentIndex -= 1
+      // 边界判断
+      if (this.currentIndex < 1) {
+        this.currentIndex = 1
+        this.$message({
+          showClose: true,
+          message: '当前是第一张',
+          type: 'warning'
+        })
+      }
+      // 获取图片详情
+      this.getImgInfo(this.currentIndex)
+      // })
     },
     // 下一张
     nextImg(isInit) {
       // 为了更新进度
-      getInfo(this.spaceId, this.annotationId).then((res) => {
-        this.annotationInfo = res.data
-        this.collectPicList = res.data.collected_image_list || []
-        this.averageAccuracy = Number(res.data.average_accuracy * 100).toFixed(2)
-        if (this.collectStatus && this.collectPicList.length > 0) {
-          if (isInit === 'init') {
-            // eslint-disable-next-line
-            this.currentIndex = this.collectPicList[0];
-          } else if (this.currentIndex === this.collectPicList[this.collectPicList.length - 1]) {
-            this.currentIndex = Number(this.currentIndex) + 1
-          } else {
-            this.currentIndex = this.collectPicList[this.collectPicList.indexOf(this.currentIndex) + 1]
-          }
-        } else {
-          this.collectStatus = false
-          this.currentIndex = Number(this.imgData.index) + 1
-        }
-        // 边界判断
-        if (this.currentIndex > Number(this.annotationInfo.total)) {
-          this.currentIndex = Number(this.imgData.index)
-          this.$message({
-            showClose: true,
-            message: '当前是最后一张',
-            type: 'warning'
-          })
-        }
-        // 获取图片详情
-        this.getImgInfo(this.currentIndex)
-      })
+      // getInfo(this.spaceId, this.annotationId).then((res) => {
+      //   this.annotationInfo = res.data.data
+
+      this.currentIndex = Number(this.currentIndex) + 1
+      // 边界判断
+      if (this.currentIndex > Number(this.annotationInfo.total)) {
+        this.currentIndex = Number(this.annotationInfo.total)
+        this.$message({
+          showClose: true,
+          message: '当前是最后一张',
+          type: 'warning'
+        })
+      }
+      // 获取图片详情
+      this.getImgInfo(this.currentIndex)
+      // })
     },
     saveImgInfo() {
       console.log('annotationLabelList', this.annotationLabelList)
@@ -829,7 +838,6 @@ export default {
     },
     // 跳转到xx页
     skipPageNumber() {
-      this.collectStatus = false
       if (Number(this.skipNumber) > 0 && Number(this.skipNumber) <= Number(this.annotationInfo.total)) {
         this.getImgInfo(this.skipNumber)
       } else {
