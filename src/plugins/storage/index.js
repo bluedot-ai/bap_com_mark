@@ -1,3 +1,11 @@
+/*
+ * @Description:
+ * @Version: 2.0
+ * @Autor: liyumeng
+ * @Date: 2022-01-12 16:56:17
+ * @LastEditors: liyumeng
+ * @LastEditTime: 2022-01-19 15:59:29
+ */
 /**
  * PREFIX 填写子应用前缀
  */
@@ -16,6 +24,7 @@ const AUTH_TOKEN = 'USER'
 const SPACE_ID = 'SPACE_ID'
 const ANNOTATION_ID = 'ANNOTATION_ID'
 const CURRENT_INDEX = 'CURRENT_INDEX'
+const FILE_ID = 'FILE_ID'
 
 /**
  * AppPlatform
@@ -47,6 +56,14 @@ export const _localStorage = {
   // annotation_id
   get annotation_id() {
     return localStorage.getItem(ANNOTATION_ID)
+  },
+  // file_id
+  get file_id() {
+    return localStorage.getItem(FILE_ID)
+  },
+  // file_id
+  set file_id(id) {
+    return localStorage.setItem(FILE_ID, id)
   },
   // currentIndex
   get currentIndex() {

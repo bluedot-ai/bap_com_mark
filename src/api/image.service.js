@@ -4,7 +4,7 @@
  * @Autor: liuhongbin
  * @Date: 2022-01-05 14:12:13
  * @LastEditors: liyumeng
- * @LastEditTime: 2022-01-18 16:45:22
+ * @LastEditTime: 2022-01-19 11:00:36
  */
 import request from '@/utils/request'
 import { version } from './config'
@@ -39,10 +39,11 @@ export function getImageList(spaceId, annotationId) {
    * @param {String} annotationId
    * @param {String} pictureIndex
    */
-export function getImgInfo(spaceId, annotationId) {
+export function getImgInfo(spaceId, annotationId, params) {
   return request({
     url: `${version}/spaces/${spaceId}/annotation_task/file/detail/${annotationId}`,
-    method: 'get'
+    method: 'get',
+    params
   })
 }
 
@@ -63,10 +64,11 @@ export function getTaskDetail(spaceId, taskId) {
    * @param {String} spaceId
    * @param {String} params
    */
-export function getPicAnnotation(spaceId, annotationId, pictureId) {
+export function getPicAnnotation(spaceId, annotationId, params) {
   return request({
-    url: `${version}/spaces/${spaceId}/annotation_tags_list/pictsure/${annotationId}/${pictureId}`,
-    method: 'get'
+    url: `${version}/spaces/${spaceId}/annotation_task/file/detail/${annotationId}`,
+    method: 'get',
+    params
   })
 }
 
@@ -88,9 +90,9 @@ export function saveImgInfo(spaceId, data) {
    * @param {String} spaceId
    * @param {String} annotationId
    */
-export function createTag(spaceId, params) {
+export function createTag(spaceId, annotationId, params) {
   return request({
-    url: `${version}/spaces/${spaceId}/annotation_tags`,
+    url: `${version}/spaces/${spaceId}/annotation_task/label/${annotationId}`,
     method: 'post',
     data: params
   })
