@@ -4,7 +4,7 @@
  * @Autor: liuhongbin
  * @Date: 2022-01-06 15:08:05
  * @LastEditors: liyumeng
- * @LastEditTime: 2022-01-19 16:35:38
+ * @LastEditTime: 2022-01-19 17:44:05
 -->
 <template>
   <div class="manual-annotation-detail">
@@ -174,7 +174,7 @@ export default {
   methods: {
     async getImageList() {
       const res = await getImageList(this.spaceId, this.annotationId)
-      this.imageList = res.data.data
+      this.imageList = res.data.data || []
     },
     // 根据分辨率获取缩略图首屏数据
     dynamicsizes() {
@@ -636,8 +636,9 @@ export default {
       this.points = []
       this.scale = 1
       this.isEdit = false
-      this.currentIndex = index || this.imageList.findIndex(i => i.id === this.fileId) + 1
-      this.fileId = this.imageList[this.currentIndex - 1].id
+      const finds = this.imageList.findIndex(i => i.id === this.fileId)
+      this.currentIndex = index || (finds === -1 ? 1 : finds + 1)
+      this.fileId = this.imageList[this.currentIndex - 1] ? this.imageList[this.currentIndex - 1].id : ''
       const params = {
         annotation_file_id: this.fileId
       }
@@ -651,7 +652,7 @@ export default {
         if (window.location.hostname === 'localhost') {
           // const api = process.env.VUE_APP_API_ANNOTATION
           const api = 'http://10.50.120.5:38449'
-          res.data.data.path = `${api}${res.data.data.file_paths.thumbnail_url}`
+          res.data.data.path = `${api}${res.data.data.file_paths.file_url}`
         } else {
           res.data.data.path = `${window.location.origin}${res.data.path}`
         }
@@ -757,7 +758,7 @@ export default {
       // getInfo(this.spaceId, this.annotationId).then((res) => {
       //   this.annotationInfo = res.data.data
 
-      this.currentIndex += 1
+      this.currentIndex = Number(this.currentIndex) + 1
       // 边界判断
       if (this.currentIndex > Number(this.annotationInfo.total)) {
         this.currentIndex = Number(this.annotationInfo.total)
