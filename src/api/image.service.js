@@ -4,7 +4,7 @@
  * @Autor: liuhongbin
  * @Date: 2022-01-05 14:12:13
  * @LastEditors: liyumeng
- * @LastEditTime: 2022-01-19 11:00:36
+ * @LastEditTime: 2022-01-20 11:35:47
  */
 import request from '@/utils/request'
 import { version } from './config'
@@ -77,9 +77,9 @@ export function getPicAnnotation(spaceId, annotationId, params) {
    * @param {String} spaceId
    * @param {String} params
    */
-export function saveImgInfo(spaceId, data) {
+export function saveImgInfo(spaceId, annotationId, data) {
   return request({
-    url: `${version}/spaces/${spaceId}/annotation_task/file/save`,
+    url: `${version}/spaces/${spaceId}/annotation_task/file/save/${annotationId}`,
     method: 'post',
     data
   })
@@ -105,8 +105,21 @@ export function createTag(spaceId, annotationId, params) {
    */
 export function deleteTag(spaceId, annotationId, params) {
   return request({
-    url: `${version}/spaces/${spaceId}/annotation_tags/${annotationId}`,
+    url: `${version}/spaces/${spaceId}/annotation_task/label/${annotationId}`,
     method: 'delete',
+    params
+  })
+}
+
+/**
+   * 数据标注-查询标签
+   * @param {String} spaceId
+   * @param {String} annotationId
+   */
+export function getTag(spaceId, annotationId, params) {
+  return request({
+    url: `${version}/spaces/${spaceId}/annotation_task/label/${annotationId}`,
+    method: 'get',
     data: params
   })
 }
