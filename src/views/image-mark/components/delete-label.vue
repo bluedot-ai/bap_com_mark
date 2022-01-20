@@ -3,51 +3,24 @@
  * @Version: 2.0
  * @Autor: liuhongbin
  * @Date: 2021-11-17 10:25:44
- * @LastEditors: liuhongbin
- * @LastEditTime: 2022-01-06 15:45:36
+ * @LastEditors: liyumeng
+ * @LastEditTime: 2022-01-20 13:45:15
 -->
 <template>
-  <el-dialog
-    title="删除标签"
-    width="400px"
-    :visible="dialogVisible"
-    @close="close"
-    @create="deleteLabel"
-  >
-    <el-table
-      ref="multipleTable"
-      :data="tagsList"
-      height="300px"
-      border
-      @selection-change="handleSelectionChange"
-    >
-      <el-table-column
-        type="selection"
-        width="55"
-      >
+  <el-dialog title="删除标签" width="400px" :visible="dialogVisible" @close="close" @create="deleteLabel">
+    <el-table ref="multipleTable" :data="tagsList" height="300px" border @selection-change="handleSelectionChange">
+      <el-table-column type="selection" width="55">
       </el-table-column>
-      <el-table-column
-        label="标签名"
-      >
+      <el-table-column label="标签名">
         <template slot-scope="scope">{{ scope.row.name }}</template>
       </el-table-column>
     </el-table>
     <!-- footer -->
-    <span
-      slot="footer"
-      class="dialog-footer"
-    >
-      <el-button
-        size="mini"
-        @click="close"
-      >
+    <span slot="footer" class="dialog-footer">
+      <el-button size="mini" @click="close">
         取 消
       </el-button>
-      <el-button
-        size="mini"
-        type="primary"
-        @click="deleteLabel"
-      >
+      <el-button size="mini" type="primary" @click="deleteLabel">
         确 定
       </el-button>
     </span>
@@ -57,7 +30,7 @@
 <script>
 // import { get } from 'vuex-pathify';
 import { deleteTag } from '@/api/image.service'
-
+import { _localStorage } from '@/plugins/storage'
 export default {
   name: 'DeleteLabel',
   props: {
@@ -68,9 +41,8 @@ export default {
     return {
       multipleSelection: [],
       dialogVisible: false,
-      space: {
-        id: 'aa1ef62b-ac37-426d-9050-afd945bbeafc'
-      }
+
+      spaceId: _localStorage.space_id
     }
   },
   computed: {
@@ -92,10 +64,10 @@ export default {
       if (this.multipleSelection.length > 0) {
         const delArr = this.multipleSelection.map(item => item.name)
         const params = {
-          tags_name: delArr.join(','),
+          labels: delArr.join(','),
           force: 'False'
         }
-        deleteTag(this.space.id, this.annotationId, params).then((res) => {
+        deleteTag(this.spaceId, this.annotationId, params).then((res) => {
           if (res.data) {
             this.$confirm('此标签其他图片正在使用，是否继续删除？', '删除标签', {
               confirmButtonText: '确定',
@@ -103,10 +75,10 @@ export default {
               type: 'warning'
             }).then(() => {
               const paramsSub = {
-                tags_name: delArr.join(','),
+                labels: delArr.join(','),
                 force: 'True'
               }
-              deleteTag(this.space.id, this.annotationId, paramsSub).then(() => {
+              deleteTag(this.spaceId, this.annotationId, paramsSub).then(() => {
                 this.$emit('toGetTaskTagsList')
                 this.close()
               })
