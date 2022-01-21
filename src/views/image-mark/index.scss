@@ -124,11 +124,13 @@
       .label-annotation-content {
         padding: 15px;
         .annotation-content-list {
-          margin-top: 10px;
+          // margin-top: 10px;
           font-size: 14px;
           line-height: 26px;
           color: #272727;
           overflow: hidden;
+          margin:0;
+          padding:0;
           .item {
             width: 100%;
             padding: 0;
