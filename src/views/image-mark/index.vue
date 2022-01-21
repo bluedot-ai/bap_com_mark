@@ -169,8 +169,7 @@ export default {
       return this.annotationInfo.manager !== _localStorage.userName && this.annotationInfo.workers && this.annotationInfo.workers.some(i => i.user_name === _localStorage.userName)
     },
     isOther() {
-      return true
-      // return this.annotationInfo.manager !== _localStorage.userName && this.annotationInfo.workers && this.annotationInfo.workers.every(i => i.user_name !== _localStorage.userName)
+      return this.annotationInfo.manager !== _localStorage.userName && this.annotationInfo.workers && this.annotationInfo.workers.every(i => i.user_name !== _localStorage.userName)
     }
   },
   created() {
