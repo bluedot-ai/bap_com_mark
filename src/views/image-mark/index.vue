@@ -4,7 +4,7 @@
  * @Autor: liuhongbin
  * @Date: 2022-01-06 15:08:05
  * @LastEditors: liyumeng
- * @LastEditTime: 2022-01-21 10:57:54
+ * @LastEditTime: 2022-01-21 14:11:18
 -->
 <template>
   <div class="manual-annotation-detail">
@@ -18,8 +18,8 @@
             <el-button type="primary" size="mini" @click="checkHandler('down')">下一张</el-button>
           </div>
           <el-radio-group v-if="!noSign" v-model="isPolygon" class="oper-btn" @change="jumpHint">
-            <el-radio label="polygon">多边形</el-radio>
-            <el-radio label="rectangle">矩形</el-radio>
+            <el-radio label="polygon" :disabled="isOther">多边形</el-radio>
+            <el-radio label="rectangle" :disabled="isOther">矩形</el-radio>
           </el-radio-group>
         </div>
         <div v-loading="canvasLoading" class="annotation-canvas-container" element-loading-background="rgba(0, 0, 0, 0.3)">
@@ -33,8 +33,8 @@
         <div class="annotation-title">
           <p class="content-search-label">标签栏</p>
           <div class="operate-btn">
-            <el-button type="primary" size="mini" :disabled="isTeam" @click="createLabel">添加标签</el-button>
-            <el-button type="danger" size="mini" :disabled="isTeam" @click="deleteLabel">删除标签</el-button>
+            <el-button type="primary" size="mini" :disabled="isTeam || isOther" @click="createLabel">添加标签</el-button>
+            <el-button type="danger" size="mini" :disabled="isTeam || isOther" @click="deleteLabel">删除标签</el-button>
           </div>
         </div>
         <div class="content-tags-search">
@@ -44,7 +44,7 @@
               <div v-for="item in annotationLabelListShow" :key="item" class="label-list-item">
                 <div class="list-item-top">
                   <p class="label-name">
-                    <el-radio v-model="labelChecked" :label="item" @change="changeLabelSelected(item)"></el-radio>
+                    <el-radio v-model="labelChecked" :label="item" :disabled="isOther" @change="changeLabelSelected(item)"></el-radio>
                     <span class="label-tag-name">{{ item.name }}</span>
                   </p>
                   <p v-if="!noSign" class="label-expend" @click="operateExpend(item)">标注记录&nbsp;<i :class="item.expend ? 'el-icon-arrow-down' : 'el-icon-arrow-right'"></i></p>
@@ -52,7 +52,7 @@
                 <div v-show="item.expend" class="label-annotation-content">
                   <ul v-if="item.annotation_info.shapes.length" class="annotation-content-list">
                     <li v-for="(tagitem, index) in item.annotation_info.shapes" :key="index" class="item" :title="tagitem.points">
-                      <span class="del" @click="deletePoint(index,item.annotation_info.shapes)">x</span>
+                      <span v-if="!isOther" class="del" @click="deletePoint(index,item.annotation_info.shapes)">x</span>
                       {{ index+1 }}:&nbsp;&nbsp;{{ tagitem.points }}
                     </li>
                   </ul>
@@ -166,7 +166,10 @@ export default {
   },
   computed: {
     isTeam() {
-      return this.annotationInfo.manager !== _localStorage.userName
+      return this.annotationInfo.manager !== _localStorage.userName && this.annotationInfo.workers && this.annotationInfo.workers.some(i => i.user_name === _localStorage.userName)
+    },
+    isOther() {
+      return this.annotationInfo.manager !== _localStorage.userName && this.annotationInfo.workers && this.annotationInfo.workers.every(i => i.user_name !== _localStorage.userName)
     }
   },
   created() {
@@ -326,7 +329,7 @@ export default {
 
       // 鼠标点击事件
       canvas.onmousedown = (event) => {
-        if (this.noSign) return
+        if (this.noSign || this.isOther) return
         if (!this.labelChecked) {
           this.$message({
             showClose: true,
@@ -410,7 +413,7 @@ export default {
 
       // 鼠标松开事件
       canvas.onmouseup = () => {
-        if (this.noSign) return
+        if (this.noSign || this.isOther) return
         // 需先选择标签再进行绘制
         if (!this.labelChecked) {
           return
@@ -838,7 +841,7 @@ export default {
     // 上一步or下一步
     async checkHandler(status) {
       this.searchTag('')
-      if (this.isEdit || this.noSign) {
+      if (!this.isOther && (this.isEdit || this.noSign)) {
         await this.saveImgInfo()
         status === 'up' ? this.previousImg() : this.nextImg('init')
       } else {
