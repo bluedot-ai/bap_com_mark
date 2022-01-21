@@ -4,7 +4,7 @@
  * @Autor: liyumeng
  * @Date: 2022-01-12 16:56:17
  * @LastEditors: liyumeng
- * @LastEditTime: 2022-01-19 15:59:29
+ * @LastEditTime: 2022-01-20 18:37:10
  */
 /**
  * PREFIX 填写子应用前缀
@@ -25,6 +25,7 @@ const SPACE_ID = 'SPACE_ID'
 const ANNOTATION_ID = 'ANNOTATION_ID'
 const CURRENT_INDEX = 'CURRENT_INDEX'
 const FILE_ID = 'FILE_ID'
+const FILE = 'FILE'
 
 /**
  * AppPlatform
@@ -64,6 +65,14 @@ export const _localStorage = {
   // file_id
   set file_id(id) {
     return localStorage.setItem(FILE_ID, id)
+  },
+  // file
+  get file() {
+    return localStorage.getItem(FILE)
+  },
+  // file
+  set file(r) {
+    localStorage.setItem(FILE, JSON.stringify(r))
   },
   // currentIndex
   get currentIndex() {
