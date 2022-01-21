@@ -4,7 +4,7 @@
  * @Autor: liuhongbin
  * @Date: 2022-01-06 15:08:05
  * @LastEditors: liyumeng
- * @LastEditTime: 2022-01-21 10:46:58
+ * @LastEditTime: 2022-01-21 10:57:54
 -->
 <template>
   <div class="manual-annotation-detail">
@@ -106,6 +106,7 @@ export default {
       total: 0,
       spaceId: _localStorage.space_id,
       noSign: _localStorage.task_type === 'img_classification',
+      origin: _localStorage.origin,
       // 之前逻辑
       annotationId: '',
       annotationInfo: {},
@@ -693,7 +694,7 @@ export default {
           const api = 'http://10.50.120.5:38449'
           res.data.data.path = `${api}${res.data.data.file_paths.enhancement_url}`
         } else {
-          res.data.data.path = `${window.location.origin}${res.data.data.file_paths.enhancement_url}`
+          res.data.data.path = `${this.origin}${res.data.data.file_paths.enhancement_url}`
         }
         // this.imgData = res.data.data
         this.imgUrl = res.data.data.path
