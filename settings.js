@@ -3,12 +3,12 @@
  * @Version: 2.0
  * @Autor: mayako
  * @Date: 2019-11-22 09:29:04
- * @LastEditors: mayako
- * @LastEditTime: 2021-08-31 15:37:41
+ * @LastEditors: liuhongbin
+ * @LastEditTime: 2022-01-21 11:49:44
  */
 module.exports = {
   // 模块名
-  name: 'mc',
+  name: 'mark',
   // 是否是singleSpa
   singleSpa: true,
   noMount: false,
