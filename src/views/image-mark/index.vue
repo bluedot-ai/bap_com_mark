@@ -4,7 +4,7 @@
  * @Autor: liuhongbin
  * @Date: 2022-01-06 15:08:05
  * @LastEditors: liyumeng
- * @LastEditTime: 2022-01-21 14:11:18
+ * @LastEditTime: 2022-01-24 17:51:15
 -->
 <template>
   <div class="manual-annotation-detail">
@@ -166,10 +166,10 @@ export default {
   },
   computed: {
     isTeam() {
-      return this.annotationInfo.manager !== _localStorage.userName && this.annotationInfo.workers && this.annotationInfo.workers.some(i => i.user_name === _localStorage.userName)
+      return this.annotationInfo.manager !== _localStorage.userName && this.annotationInfo.workers && this.annotationInfo.workers.some(i => i.username === _localStorage.userName)
     },
     isOther() {
-      return this.annotationInfo.manager !== _localStorage.userName && this.annotationInfo.workers && this.annotationInfo.workers.every(i => i.user_name !== _localStorage.userName)
+      return this.annotationInfo.manager !== _localStorage.userName && this.annotationInfo.workers && this.annotationInfo.workers.every(i => i.username !== _localStorage.userName)
     }
   },
   created() {
