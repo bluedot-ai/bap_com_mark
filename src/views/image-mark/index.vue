@@ -4,7 +4,7 @@
  * @Autor: liuhongbin
  * @Date: 2022-01-06 15:08:05
  * @LastEditors: liyumeng
- * @LastEditTime: 2022-01-21 14:11:18
+ * @LastEditTime: 2022-01-25 10:17:56
 -->
 <template>
   <div class="manual-annotation-detail">
@@ -166,10 +166,10 @@ export default {
   },
   computed: {
     isTeam() {
-      return this.annotationInfo.manager !== _localStorage.userName && this.annotationInfo.workers && this.annotationInfo.workers.some(i => i.user_name === _localStorage.userName)
+      return this.annotationInfo.manager !== _localStorage.userName && this.annotationInfo.workers && this.annotationInfo.workers.some(i => i.username === _localStorage.userName)
     },
     isOther() {
-      return this.annotationInfo.manager !== _localStorage.userName && this.annotationInfo.workers && this.annotationInfo.workers.every(i => i.user_name !== _localStorage.userName)
+      return this.annotationInfo.manager !== _localStorage.userName && this.annotationInfo.workers && this.annotationInfo.workers.every(i => i.username !== _localStorage.userName)
     }
   },
   created() {
@@ -718,6 +718,7 @@ export default {
           shapes: []
         }
       })
+      console.log(this.pictureInfo.label_info, 88)
       for (const i in this.pictureInfo.label_info) {
         const tagItem = this.pictureInfo.label_info[i]
         // tagItem.expend = false
@@ -834,7 +835,7 @@ export default {
       })
       imgInfo.label_info = annotation_info
       console.log('imgInfo', imgInfo)
-      saveImgInfo(this.spaceId, this.annotationId, imgInfo).then(() => {
+      saveImgInfo(this.spaceId, this.pictureInfo.annotation_task_id, imgInfo).then(() => {
         console.log('save finish !', new Date().getTime())
       })
     },
