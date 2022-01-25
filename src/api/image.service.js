@@ -4,7 +4,7 @@
  * @Autor: liuhongbin
  * @Date: 2022-01-05 14:12:13
  * @LastEditors: liyumeng
- * @LastEditTime: 2022-01-20 11:35:47
+ * @LastEditTime: 2022-01-25 10:00:56
  */
 import request from '@/utils/request'
 import { version } from './config'
@@ -120,6 +120,6 @@ export function getTag(spaceId, annotationId, params) {
   return request({
     url: `${version}/spaces/${spaceId}/annotation_task/label/${annotationId}`,
     method: 'get',
-    data: params
+    params
   })
 }
