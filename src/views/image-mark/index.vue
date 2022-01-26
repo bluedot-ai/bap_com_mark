@@ -4,7 +4,7 @@
  * @Autor: liuhongbin
  * @Date: 2022-01-06 15:08:05
  * @LastEditors: liyumeng
- * @LastEditTime: 2022-01-25 10:17:56
+ * @LastEditTime: 2022-01-26 15:49:29
 -->
 <template>
   <div class="manual-annotation-detail">
@@ -64,9 +64,9 @@
       </div>
     </div>
     <!-- 新建标签 -->
-    <CreateLabel ref="labelDialog" :pic-id="pictureId" :annotation-id="annotationId" @toGetTaskTagsList="getTag"></CreateLabel>
+    <CreateLabel ref="labelDialog" :pic-id="pictureId" :annotation-id="pictureInfo.annotation_task_id" @toGetTaskTagsList="getTag"></CreateLabel>
     <!-- 删除标签 -->
-    <DeleteLabel ref="labelDelete" :tags-list="annotationLabelList" :annotation-id="annotationId" @toGetTaskTagsList="getTag"></DeleteLabel>
+    <DeleteLabel ref="labelDelete" :tags-list="annotationLabelList" :annotation-id="pictureInfo.annotation_task_id" @toGetTaskTagsList="getTag"></DeleteLabel>
   </div>
 </template>
 <script>
@@ -96,6 +96,7 @@ export default {
       annotationLabelList: [], // 保存用,所有的标签列表
       annotationLabelListShow: [], // 标签列表搜索后的结果,
       realAnnotationLabelList: [], // 真-标签列表
+      labelList: [], // ??
       annotationChecked: {},
       pictureId: '', // 正在操作的图片的id
       pictureInfo: {}, // 图片信息
@@ -180,10 +181,10 @@ export default {
     this.annotationId = _localStorage.annotation_id
     // this.currentIndex = _localStorage.currentIndex
     this.fileId = _localStorage.file.id
-    this.getImageList()
+    await this.getImageList()
     // 获取标注信息
 
-    await this.getTag()
+    // await this.getTag()
     this.getAnnotationInfo()
   },
   methods: {
@@ -274,18 +275,28 @@ export default {
       }
       this.tagsLoading = true
       try {
-        const { data } = await getTag(this.spaceId, this.annotationId, params)
+        const { data } = await getTag(this.spaceId, this.pictureInfo.annotation_task_id, params)
         this.tagsLoading = false
+        const temp = []
         data.data.labels.forEach((tagItem) => {
           tagItem.expend = false
-          tagItem.annotation_info = {
-            shapes: []
+          if (!tagItem.annotation_info) {
+            tagItem.annotation_info = {
+              shapes: []
+            }
           }
+          this.annotationLabelList.forEach((item) => {
+            if (item.name === tagItem.name && item.annotation_info.shapes.length > 0) {
+              tagItem = cloneDeep(item)
+            }
+          })
+
+          temp.push(tagItem)
         })
-        this.realAnnotationLabelList = cloneDeep(data.data.labels)
-        this.annotationLabelList = data.data.labels
-        this.annotationLabelListShow = data.data.labels
-        this.getPicAnnotation()
+
+        this.annotationLabelList = cloneDeep(temp)
+        this.annotationLabelListShow = this.annotationLabelList
+        // this.getPicAnnotation()
       } catch {
         this.tagsLoading = false
       }
@@ -557,7 +568,6 @@ export default {
           c.fillStyle = 'red'
           c.font = '14px sans-serif'
           c.fillText(annotationItem.name, polygonMinX, polygonMinY + (polygonMaxY - polygonMinY) / 2)
-
           this.drawLine(previousPointX, previousPointY, firstPointX, firstPointY)
         })
       })
@@ -676,12 +686,13 @@ export default {
       this.isEdit = false
       const finds = this.imageList.findIndex(i => i.id === this.fileId)
       this.currentIndex = index || (finds === -1 ? 1 : finds + 1)
+      console.log(this.imageList, this.currentIndex - 1, this.imageList[this.currentIndex - 1])
       this.fileId = this.imageList[this.currentIndex - 1] ? this.imageList[this.currentIndex - 1].id : ''
       const params = {
         annotation_file_id: this.fileId
       }
       this.canvasLoading = true
-      getImgInfo(this.spaceId, this.annotationId, params).then((res) => {
+      getImgInfo(this.spaceId, this.annotationId, params).then(async (res) => {
         // 获取图片标签
         this.pictureInfo = res.data.data
         this.pictureId = res.data.data.id
@@ -702,6 +713,8 @@ export default {
         // this.imgData = res.data.data
         this.imgUrl = res.data.data.path
         console.log(this.imgUrl)
+
+        await this.getTag()
         // canvas初始化
         this.initCanvas()
       }).finally(() => {
@@ -711,45 +724,49 @@ export default {
     // 获取图片标注
     getPicAnnotation() {
       this.annotationLabelList.forEach((tagItem) => {
-        delete tagItem.annotation_file_id
-        delete tagItem.id
-        delete tagItem.annotation_task_id
-        tagItem.annotation_info = {
-          shapes: []
-        }
-      })
-      console.log(this.pictureInfo.label_info, 88)
-      for (const i in this.pictureInfo.label_info) {
-        const tagItem = this.pictureInfo.label_info[i]
-        // tagItem.expend = false
-        // if (tagItem.annotation_info && JSON.stringify(tagItem.annotation_info) !== '{}') {
-        // 标注适应
         tagItem.annotation_info.shapes.forEach((shapeItem) => {
           shapeItem.points.forEach((pointItem) => {
             pointItem[0] = Number((pointItem[0] / this.scale).toFixed(2))
             pointItem[1] = Number((pointItem[1] / this.scale).toFixed(2))
           })
         })
-        // }
+      })
+      // console.log(this.pictureInfo.label_info, 88)
+      // const temp = []
+      // for (const i in this.pictureInfo.label_info) {
+      //   const tagItem = this.pictureInfo.label_info[i]
+      //   // tagItem.expend = false
+      //   // if (tagItem.annotation_info && JSON.stringify(tagItem.annotation_info) !== '{}') {
+      //   // 标注适应
+      //   tagItem.annotation_info.shapes.forEach((shapeItem) => {
+      //     shapeItem.points.forEach((pointItem) => {
+      //       pointItem[0] = Number((pointItem[0] / this.scale).toFixed(2))
+      //       pointItem[1] = Number((pointItem[1] / this.scale).toFixed(2))
+      //     })
+      //   })
+      //   temp.push(tagItem)
+      // }
 
-        this.annotationLabelList.forEach((item) => {
-          if (item.name === tagItem.name) {
-            Object.assign(item, {
-              expend: false,
-              annotation_file_id: tagItem.annotation_file_id,
-              id: tagItem.id,
-              name: tagItem.name,
-              annotation_info: tagItem.annotation_info,
-              annotation_task_id: tagItem.annotation_task_id
-            })
-            if (this.noSign) {
-              this.labelChecked = item
-              this.annotationChecked = item
-            }
-          }
-          // }
-        })
-      }
+      // this.annotationLabelList.forEach((item) => {
+      //   if (item.name === tagItem.name) {
+      //     Object.assign(item, {
+      //       expend: false,
+      //       annotation_file_id: tagItem.annotation_file_id,
+      //       id: tagItem.id,
+      //       name: tagItem.name,
+      //       annotation_info: tagItem.annotation_info,
+      //       annotation_task_id: tagItem.annotation_task_id
+      //     })
+      //     if (this.noSign) {
+      //       this.labelChecked = item
+      //       this.annotationChecked = item
+      //     }
+      //   }
+      //   // }
+      // })
+      // this.labelList = temp
+      // console.log(temp, 99)
+      // }
       // 绘制
       this.drawImg()
     },
@@ -844,6 +861,8 @@ export default {
       this.searchTag('')
       if (!this.isOther && (this.isEdit || this.noSign)) {
         await this.saveImgInfo()
+
+        this.annotationLabelList = []
         status === 'up' ? this.previousImg() : this.nextImg('init')
       } else {
         status === 'up' ? this.previousImg() : this.nextImg()

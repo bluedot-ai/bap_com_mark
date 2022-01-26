@@ -4,13 +4,13 @@
  * @Autor: liuhongbin
  * @Date: 2021-11-15 16:16:34
  * @LastEditors: liyumeng
- * @LastEditTime: 2022-01-19 14:27:30
+ * @LastEditTime: 2022-01-26 10:16:27
 -->
 <template>
   <el-dialog title="新建标签" width="500px" :visible="dialogVisible" @close="close" @create="submitForm">
-    <el-form ref="form" :model="form" :rules="rules" label-width="70px">
+    <el-form ref="form" :model="form" :rules="rules" label-width="70px" @submit.native.prevent>
       <el-form-item label="标签名:" prop="labelname">
-        <el-input v-model="form.labelname" size="medium" placeholder="请输入标签名" @keydown="keydown">
+        <el-input v-model="form.labelname" size="medium" maxlength="45" placeholder="请输入标签名" @keydown="keydown">
         </el-input>
       </el-form-item>
     </el-form>
