@@ -4,13 +4,13 @@
  * @Autor: liuhongbin
  * @Date: 2021-11-15 16:16:34
  * @LastEditors: liyumeng
- * @LastEditTime: 2022-01-26 10:16:27
+ * @LastEditTime: 2022-01-26 17:49:30
 -->
 <template>
   <el-dialog title="新建标签" width="500px" :visible="dialogVisible" @close="close" @create="submitForm">
     <el-form ref="form" :model="form" :rules="rules" label-width="70px" @submit.native.prevent>
-      <el-form-item label="标签名:" prop="labelname">
-        <el-input v-model="form.labelname" size="medium" maxlength="45" placeholder="请输入标签名" @keydown="keydown">
+      <el-form-item label="标签名称" prop="labelname">
+        <el-input v-model="form.labelname" size="medium" maxlength="45" placeholder="请输入标签名称" @keydown="keydown">
         </el-input>
       </el-form-item>
     </el-form>
@@ -45,7 +45,7 @@ export default {
       subLoading: false,
       rules: {
         labelname: [
-          { required: true, message: '请输入标签名', trigger: 'blur' },
+          { required: true, message: '请输入标签名称', trigger: 'blur' },
           {
             pattern: /^[\u4e00-\u9fa5_a-zA-Z0-9.-]+$/,
             message: '名称只能由中英文(可大小写)、数字、. _ - 组成'
