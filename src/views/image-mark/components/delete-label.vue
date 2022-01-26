@@ -4,7 +4,7 @@
  * @Autor: liuhongbin
  * @Date: 2021-11-17 10:25:44
  * @LastEditors: liyumeng
- * @LastEditTime: 2022-01-20 13:45:15
+ * @LastEditTime: 2022-01-26 15:48:05
 -->
 <template>
   <el-dialog title="删除标签" width="400px" :visible="dialogVisible" @close="close" @create="deleteLabel">
@@ -68,7 +68,8 @@ export default {
           force: 'False'
         }
         deleteTag(this.spaceId, this.annotationId, params).then((res) => {
-          if (res.data) {
+          const msg = res.data.data.Warning
+          if (msg) {
             this.$confirm('此标签其他图片正在使用，是否继续删除？', '删除标签', {
               confirmButtonText: '确定',
               cancelButtonText: '取消',
