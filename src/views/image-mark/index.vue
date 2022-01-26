@@ -4,7 +4,7 @@
  * @Autor: liuhongbin
  * @Date: 2022-01-06 15:08:05
  * @LastEditors: liyumeng
- * @LastEditTime: 2022-01-26 15:49:29
+ * @LastEditTime: 2022-01-26 17:48:19
 -->
 <template>
   <div class="manual-annotation-detail">
@@ -865,6 +865,7 @@ export default {
         this.annotationLabelList = []
         status === 'up' ? this.previousImg() : this.nextImg('init')
       } else {
+        this.annotationLabelList = []
         status === 'up' ? this.previousImg() : this.nextImg()
       }
     },
@@ -884,6 +885,7 @@ export default {
     },
     // 跳转到xx页
     skipPageNumber() {
+      this.annotationLabelList = []
       if (Number(this.skipNumber) > 0 && Number(this.skipNumber) <= Number(this.total)) {
         this.getImgInfo(this.skipNumber)
       } else {
