@@ -4,7 +4,7 @@
  * @Autor: liuhongbin
  * @Date: 2021-11-15 16:16:34
  * @LastEditors: liyumeng
- * @LastEditTime: 2022-01-27 09:31:09
+ * @LastEditTime: 2022-01-27 16:54:09
 -->
 <template>
   <el-dialog title="新建标签" width="500px" :close-on-click-modal="false" :visible="dialogVisible" @close="close" @create="submitForm">
@@ -91,6 +91,11 @@ export default {
 
       const annotation_task_id = this.annotationId
       createTag(this.spaceId, annotation_task_id, params).then(() => {
+        this.$message({
+          showClose: true,
+          message: '添加成功！',
+          type: 'success'
+        })
         this.$emit('toGetTaskTagsList')
         this.close()
       }).finally(() => {
