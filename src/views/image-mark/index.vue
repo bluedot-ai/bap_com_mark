@@ -4,7 +4,7 @@
  * @Autor: liuhongbin
  * @Date: 2022-01-06 15:08:05
  * @LastEditors: liyumeng
- * @LastEditTime: 2022-01-26 17:48:19
+ * @LastEditTime: 2022-01-27 15:30:41
 -->
 <template>
   <div class="manual-annotation-detail">
@@ -12,10 +12,10 @@
       <div class="annotation-content" :style="{'width': `${maxWidth}px`}">
         <div class="annotation-check-box">
           <div class="annotation-operate">
-            <el-button type="primary" size="mini" @click="checkHandler('up')">上一张</el-button>
+            <el-button type="primary" size="mini" :disabled="canvasLoading" @click="checkHandler('up')">上一张</el-button>
             <p class="annotation-operate-number">{{ currentIndex }} /&nbsp;{{ total }}</p>
             <p class="annotation-operate-skip">跳转到&nbsp;&nbsp;<input v-model="skipNumber" class="input-skip" @keyup="replaceSkipNumber($event)">&nbsp;&nbsp;张</p>
-            <el-button type="primary" size="mini" @click="checkHandler('down')">下一张</el-button>
+            <el-button type="primary" size="mini" :disabled="canvasLoading" @click="checkHandler('down')">下一张</el-button>
           </div>
           <el-radio-group v-if="!noSign" v-model="isPolygon" class="oper-btn" @change="jumpHint">
             <el-radio label="polygon" :disabled="isOther">多边形</el-radio>
@@ -336,6 +336,10 @@ export default {
         this.getPicAnnotation()
         this.canvasLoading = false
         console.log('初始化绘制')
+      }
+      img.onerror = () => {
+        console.log('图片加载失败')
+        this.canvasLoading = false
       }
 
       // 鼠标点击事件

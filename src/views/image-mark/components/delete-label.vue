@@ -4,7 +4,7 @@
  * @Autor: liuhongbin
  * @Date: 2021-11-17 10:25:44
  * @LastEditors: liyumeng
- * @LastEditTime: 2022-01-26 15:48:05
+ * @LastEditTime: 2022-01-27 15:22:06
 -->
 <template>
   <el-dialog title="删除标签" width="400px" :visible="dialogVisible" @close="close" @create="deleteLabel">
@@ -67,29 +67,47 @@ export default {
           labels: delArr.join(','),
           force: 'False'
         }
-        deleteTag(this.spaceId, this.annotationId, params).then((res) => {
-          const msg = res.data.data.Warning
-          if (msg) {
-            this.$confirm('此标签其他图片正在使用，是否继续删除？', '删除标签', {
-              confirmButtonText: '确定',
-              cancelButtonText: '取消',
-              type: 'warning'
-            }).then(() => {
-              const paramsSub = {
-                labels: delArr.join(','),
-                force: 'True'
-              }
-              deleteTag(this.spaceId, this.annotationId, paramsSub).then(() => {
-                this.$emit('toGetTaskTagsList')
-                this.close()
+        this.$confirm('是否确认删除标签？', '删除标签', {
+          confirmButtonText: '确定',
+          cancelButtonText: '取消',
+          type: 'warning'
+        }).then(() => {
+          deleteTag(this.spaceId, this.annotationId, params).then((res) => {
+            const msg = res.data.data.Warning
+            if (msg) {
+              this.$confirm('此标签其他图片正在使用，是否继续删除？', '删除标签', {
+                confirmButtonText: '确定',
+                cancelButtonText: '取消',
+                type: 'warning'
+              }).then(() => {
+                const paramsSub = {
+                  labels: delArr.join(','),
+                  force: 'True'
+                }
+                deleteTag(this.spaceId, this.annotationId, paramsSub).then(() => {
+                  this.$message({
+                    showClose: true,
+                    message: '删除成功！',
+                    type: 'success'
+                  })
+                  this.$emit('toGetTaskTagsList')
+                  this.close()
+                })
+              }).catch(() => {
+                console.log('取消')
               })
-            }).catch(() => {
-              console.log('取消')
-            })
-          } else {
-            this.$emit('toGetTaskTagsList')
-            this.close()
-          }
+            } else {
+              this.$message({
+                showClose: true,
+                message: '删除成功！',
+                type: 'success'
+              })
+              this.$emit('toGetTaskTagsList')
+              this.close()
+            }
+          })
+        }).catch(() => {
+          console.log('取消')
         })
       } else {
         this.$message({
