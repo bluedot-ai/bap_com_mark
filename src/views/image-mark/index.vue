@@ -4,7 +4,7 @@
  * @Autor: liuhongbin
  * @Date: 2022-01-06 15:08:05
  * @LastEditors: liyumeng
- * @LastEditTime: 2022-01-27 15:30:41
+ * @LastEditTime: 2022-02-09 15:05:37
 -->
 <template>
   <div class="manual-annotation-detail">
@@ -106,7 +106,7 @@ export default {
       imageList: [],
       total: 0,
       spaceId: _localStorage.space_id,
-      noSign: _localStorage.task_type === 'img_classification',
+      noSign: _localStorage.task_type === 'img_classification', // 图像分类
       origin: _localStorage.origin,
       // 之前逻辑
       annotationId: '',
@@ -166,11 +166,18 @@ export default {
     }
   },
   computed: {
+    // 是否是协作任务的成员
     isTeam() {
       return this.annotationInfo.manager !== _localStorage.userName && this.annotationInfo.workers && this.annotationInfo.workers.some(i => i.username === _localStorage.userName)
     },
+    // 不知道怎么进来的陌生人
     isOther() {
       return this.annotationInfo.manager !== _localStorage.userName && this.annotationInfo.workers && this.annotationInfo.workers.every(i => i.username !== _localStorage.userName)
+    }
+  },
+  watch: {
+    labelChecked(v) {
+      console.log(v, 99)
     }
   },
   created() {
@@ -296,6 +303,12 @@ export default {
 
         this.annotationLabelList = cloneDeep(temp)
         this.annotationLabelListShow = this.annotationLabelList
+
+        if (this.noSign) {
+          if (this.annotationLabelListShow[0].id) {
+            this.labelChecked = this.annotationLabelListShow[0]
+          }
+        }
         // this.getPicAnnotation()
       } catch {
         this.tagsLoading = false
