@@ -4,7 +4,7 @@
  * @Autor: liuhongbin
  * @Date: 2022-01-06 15:08:05
  * @LastEditors: liuhongbin
- * @LastEditTime: 2022-02-17 16:48:02
+ * @LastEditTime: 2022-02-18 17:39:33
 -->
 <template>
   <div class="manual-annotation-detail">
@@ -65,9 +65,9 @@
       </div>
     </div>
     <!-- 新建标签 -->
-    <CreateLabel ref="labelDialog" :pic-id="pictureId" :annotation-id="pictureInfo.annotation_task_id" @toGetTaskTagsList="getTag"></CreateLabel>
+    <CreateLabel ref="labelDialog" :pic-id="pictureId" :annotation-id="annotationTaskId" @toGetTaskTagsList="getTag"></CreateLabel>
     <!-- 删除标签 -->
-    <DeleteLabel ref="labelDelete" :tags-list="annotationLabelList" :annotation-id="pictureInfo.annotation_task_id" @toGetTaskTagsList="getTag"></DeleteLabel>
+    <DeleteLabel ref="labelDelete" :tags-list="annotationLabelList" :annotation-id="annotationTaskId" @toGetTaskTagsList="getTag"></DeleteLabel>
   </div>
 </template>
 <script>
@@ -165,7 +165,8 @@ export default {
       isFinished: false, // 判断该多边形是否画完
       recognitionStatus: false,
       // 添加以及删除标签只有管理员可用
-      isCanManage: JSON.parse(_localStorage.isCanManage)
+      isCanManage: JSON.parse(_localStorage.isCanManage),
+      annotationTaskId: JSON.parse(_localStorage.annotationInfo).id // 任务id，供标签栏使用，标签跟随任务
     }
   },
   computed: {
@@ -320,7 +321,6 @@ export default {
 
         this.annotationLabelList = cloneDeep(temp)
         this.annotationLabelListShow = this.annotationLabelList
-
         if (this.noSign) {
           if (this.annotationLabelListShow[0].id) {
             this.labelChecked = this.annotationLabelListShow[0]
