@@ -3,8 +3,8 @@
  * @Version: 2.0
  * @Autor: liuhongbin
  * @Date: 2022-01-06 15:08:05
- * @LastEditors: liyumeng
- * @LastEditTime: 2022-02-09 15:05:37
+ * @LastEditors: liuhongbin
+ * @LastEditTime: 2022-02-18 17:39:33
 -->
 <template>
   <div class="manual-annotation-detail">
@@ -18,8 +18,8 @@
             <el-button type="primary" size="mini" :disabled="canvasLoading" @click="checkHandler('down')">下一张</el-button>
           </div>
           <el-radio-group v-if="!noSign" v-model="isPolygon" class="oper-btn" @change="jumpHint">
-            <el-radio label="polygon" :disabled="isOther">多边形</el-radio>
-            <el-radio label="rectangle" :disabled="isOther">矩形</el-radio>
+            <el-radio label="polygon" :disabled="!isCanOperate">多边形</el-radio>
+            <el-radio label="rectangle" :disabled="!isCanOperate">矩形</el-radio>
           </el-radio-group>
         </div>
         <div v-loading="canvasLoading" class="annotation-canvas-container" element-loading-background="rgba(0, 0, 0, 0.3)">
@@ -32,9 +32,10 @@
       <div class="annotation-label" :style="{width: `calc(100% - ${maxWidth}px)`}">
         <div class="annotation-title">
           <p class="content-search-label">标签栏</p>
+          <!-- 添加删除标签只有管理者可以进行操作 -->
           <div class="operate-btn">
-            <el-button type="primary" size="mini" :disabled="isTeam || isOther" @click="createLabel">添加标签</el-button>
-            <el-button type="danger" size="mini" :disabled="isTeam || isOther" @click="deleteLabel">删除标签</el-button>
+            <el-button v-permission="!isCanManage" type="primary" size="mini" @click="createLabel">添加标签</el-button>
+            <el-button v-permission="!isCanManage" type="danger" size="mini" @click="deleteLabel">删除标签</el-button>
           </div>
         </div>
         <div class="content-tags-search">
@@ -44,7 +45,7 @@
               <div v-for="item in annotationLabelListShow" :key="item" class="label-list-item">
                 <div class="list-item-top">
                   <p class="label-name">
-                    <el-radio v-model="labelChecked" :label="item" :disabled="isOther" @change="changeLabelSelected(item)"></el-radio>
+                    <el-radio v-model="labelChecked" :label="item" :disabled="!isCanOperate" @change="changeLabelSelected(item)"></el-radio>
                     <span class="label-tag-name">{{ item.name }}</span>
                   </p>
                   <p v-if="!noSign" class="label-expend" @click="operateExpend(item)">标注记录&nbsp;<i :class="item.expend ? 'el-icon-arrow-down' : 'el-icon-arrow-right'"></i></p>
@@ -52,7 +53,7 @@
                 <div v-show="item.expend" class="label-annotation-content">
                   <ul v-if="item.annotation_info.shapes.length" class="annotation-content-list">
                     <li v-for="(tagitem, index) in item.annotation_info.shapes" :key="index" class="item" :title="tagitem.points">
-                      <span v-if="!isOther" class="del" @click="deletePoint(index,item.annotation_info.shapes)">x</span>
+                      <span v-if="isCanOperate" class="del" @click="deletePoint(index,item.annotation_info.shapes)">x</span>
                       {{ index+1 }}:&nbsp;&nbsp;{{ tagitem.points }}
                     </li>
                   </ul>
@@ -64,9 +65,9 @@
       </div>
     </div>
     <!-- 新建标签 -->
-    <CreateLabel ref="labelDialog" :pic-id="pictureId" :annotation-id="pictureInfo.annotation_task_id" @toGetTaskTagsList="getTag"></CreateLabel>
+    <CreateLabel ref="labelDialog" :pic-id="pictureId" :annotation-id="annotationTaskId" @toGetTaskTagsList="getTag"></CreateLabel>
     <!-- 删除标签 -->
-    <DeleteLabel ref="labelDelete" :tags-list="annotationLabelList" :annotation-id="pictureInfo.annotation_task_id" @toGetTaskTagsList="getTag"></DeleteLabel>
+    <DeleteLabel ref="labelDelete" :tags-list="annotationLabelList" :annotation-id="annotationTaskId" @toGetTaskTagsList="getTag"></DeleteLabel>
   </div>
 </template>
 <script>
@@ -162,7 +163,10 @@ export default {
       endPointX: undefined,
       endPointY: undefined,
       isFinished: false, // 判断该多边形是否画完
-      recognitionStatus: false
+      recognitionStatus: false,
+      // 添加以及删除标签只有管理员可用
+      isCanManage: JSON.parse(_localStorage.isCanManage),
+      annotationTaskId: JSON.parse(_localStorage.annotationInfo).id // 任务id，供标签栏使用，标签跟随任务
     }
   },
   computed: {
@@ -173,6 +177,20 @@ export default {
     // 不知道怎么进来的陌生人
     isOther() {
       return this.annotationInfo.manager !== _localStorage.userName && this.annotationInfo.workers && this.annotationInfo.workers.every(i => i.username !== _localStorage.userName)
+    },
+    // 用户是否具有权限进行操作。两种用户可以进行操作 1.标注任务管理权限 2.协作任务的协作者
+    isCanOperate() {
+      // 权限树中给予的权限，是否为管理权限
+      const isCanManage = JSON.parse(_localStorage.isCanManage)
+      // 是否为协作者
+      let isUser = false
+      const annotationInfo = _localStorage.annotationInfo
+      if (annotationInfo) {
+        const userName = _localStorage.userName
+        // 当前用户是否在协作者用户列表中
+        isUser = JSON.parse(annotationInfo).workers.some(item => item.username === userName)
+      }
+      return isCanManage || isUser
     }
   },
   watch: {
@@ -303,7 +321,6 @@ export default {
 
         this.annotationLabelList = cloneDeep(temp)
         this.annotationLabelListShow = this.annotationLabelList
-
         if (this.noSign) {
           if (this.annotationLabelListShow[0].id) {
             this.labelChecked = this.annotationLabelListShow[0]
@@ -357,7 +374,7 @@ export default {
 
       // 鼠标点击事件
       canvas.onmousedown = (event) => {
-        if (this.noSign || this.isOther) return
+        if (this.noSign || !this.isCanOperate) return
         if (!this.labelChecked) {
           this.$message({
             showClose: true,
@@ -441,7 +458,7 @@ export default {
 
       // 鼠标松开事件
       canvas.onmouseup = () => {
-        if (this.noSign || this.isOther) return
+        if (this.noSign || !this.isCanOperate) return
         // 需先选择标签再进行绘制
         if (!this.labelChecked) {
           return
@@ -876,9 +893,11 @@ export default {
     // 上一步or下一步
     async checkHandler(status) {
       this.searchTag('')
-      if (!this.isOther && (this.isEdit || this.noSign)) {
-        await this.saveImgInfo()
-
+      if (this.isEdit || this.noSign) {
+        // 非管理者or协作者不走保存接口
+        if (this.isCanOperate) {
+          await this.saveImgInfo()
+        }
         this.annotationLabelList = []
         status === 'up' ? this.previousImg() : this.nextImg('init')
       } else {

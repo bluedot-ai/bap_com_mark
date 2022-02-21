@@ -3,8 +3,8 @@
  * @Version: 2.0
  * @Autor: mayako
  * @Date: 2019-08-19 16:19:01
- * @LastEditors: mayako
- * @LastEditTime: 2021-09-10 14:18:11
+ * @LastEditors: liuhongbin
+ * @LastEditTime: 2022-02-17 15:44:16
  */
 import Vue from 'vue'
 import 'normalize.css/normalize.css' // a modern alternative to CSS resets
@@ -28,6 +28,7 @@ import unregister from './permission'
 import checkModulePermission from './utils/check-module-permission'
 import echarts from 'echarts'
 import onlyNumber from '@/directive/el-input'
+import Directives from '@/directive/permission/index'
 import { _typeof } from './utils'
 import '@/assets/font/iconfont.css' // iconfont
 
@@ -72,6 +73,7 @@ export async function mount(props) {
   Vue.use(onlyNumber)
   Vue.use(formConfig)
   Vue.use(Plugins)
+  Vue.use(Directives)
   // 全局类型判断
   Vue.prototype._typeof = _typeof
   Vue.prototype.qiankun = window.__POWERED_BY_QIANKUN__

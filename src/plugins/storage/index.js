@@ -3,8 +3,8 @@
  * @Version: 2.0
  * @Autor: liyumeng
  * @Date: 2022-01-12 16:56:17
- * @LastEditors: liyumeng
- * @LastEditTime: 2022-01-21 10:57:05
+ * @LastEditors: liuhongbin
+ * @LastEditTime: 2022-02-17 15:01:40
  */
 /**
  * PREFIX 填写子应用前缀
@@ -28,6 +28,8 @@ const FILE_ID = 'FILE_ID'
 const FILE = 'FILE'
 const TASK_TYPE = 'TASK_TYPE'
 const ORIGIN = 'ORIGIN'
+const INFO = 'INFO'
+const MANAGE = 'MANAGE'
 
 /**
  * AppPlatform
@@ -93,6 +95,14 @@ export const _localStorage = {
   },
   set userName(n) {
     localStorage.setItem(USER_NAME, n)
+  },
+  // annotationInfo
+  get annotationInfo() {
+    return localStorage.getItem(INFO)
+  },
+  // isCanManage
+  get isCanManage() {
+    return localStorage.getItem(MANAGE)
   },
   // 上一次选择的运行环境
   get appPlatform() {
