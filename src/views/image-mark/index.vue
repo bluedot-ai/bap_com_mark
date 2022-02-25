@@ -4,7 +4,7 @@
  * @Autor: liuhongbin
  * @Date: 2022-01-06 15:08:05
  * @LastEditors: liuhongbin
- * @LastEditTime: 2022-02-23 18:08:53
+ * @LastEditTime: 2022-02-25 11:17:41
 -->
 <template>
   <div class="manual-annotation-detail">
@@ -195,6 +195,7 @@ export default {
           { required: true, message: '请输入框选文字', trigger: 'blur' }
         ]
       }
+      // isHaveDrawFinish: false , // 文本检测
     }
   },
   computed: {
@@ -413,8 +414,12 @@ export default {
           })
           return
         }
-        // 文本检测，弹框初始化
+        // 文本检测，矩形弹框初始化
         if (this.componentsType === 'text_detect' && this.isPolygon === 'rectangle') {
+          this.resetInputDialog()
+        }
+        // 文本检测多边形，如果有画完但是没确定的框，再重新画框时候，先进行初始化操作
+        if (this.componentsType === 'text_detect' && this.isPolygon === 'polygon' && this.isFinished) {
           this.resetInputDialog()
         }
         if (this.isPolygon === 'rectangle') {
