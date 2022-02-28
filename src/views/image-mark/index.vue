@@ -4,7 +4,7 @@
  * @Autor: liuhongbin
  * @Date: 2022-01-06 15:08:05
  * @LastEditors: liuhongbin
- * @LastEditTime: 2022-02-25 11:17:41
+ * @LastEditTime: 2022-02-28 15:14:36
 -->
 <template>
   <div class="manual-annotation-detail">
@@ -959,6 +959,7 @@ export default {
     },
     // 上一步or下一步
     async checkHandler(status) {
+      this.componentsType === 'text_detect' && this.resetInputDialog()
       this.searchTag('')
       if (this.isEdit || this.noSign) {
         // 非管理者or协作者不走保存接口
@@ -986,6 +987,7 @@ export default {
     },
     // 过滤跳转数据
     replaceSkipNumber(e) {
+      this.componentsType === 'text_detect' && this.resetInputDialog()
       this.skipNumber = this.skipNumber.replace(/[^\d]/g, '')
       if (e.code === 'Enter') {
         this.skipPageNumber()
