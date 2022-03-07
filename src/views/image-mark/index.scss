@@ -55,6 +55,7 @@
         canvas {
           // transform: translateY(50%);
           // margin-top: -50%;
+          position: relative;
         }
       }
     }
@@ -152,5 +153,41 @@
         }
       }
     }
+  }
+  // 文本检测
+  .text-detect-container {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 250px;
+    height: 100px;
+    background-color:#fff;
+    padding: 10px 10px;
+    border: 1px solid #eee;
+    .text-detect-txt {
+      font-size: 14px;
+      margin-bottom: 10px;
+      position: relative;
+      .icon-item {
+        position: absolute;
+        right: -4px;
+        top: -6px;
+        cursor: pointer;
+      }
+    }
+    .text-detect-error {
+      font-size: 12px;
+      color: red;
+      margin-top: 8px;
+    }
+  }
+  /deep/ .text-detect-container .el-input--small {
+    width: 200px;
+  }
+  /deep/ .text-detect-container .el-form-item__label {
+    width: 0 !important;
+  }
+  /deep/ .text-detect-container .el-form-item__content {
+    margin-left: 0 !important;
   }
 }

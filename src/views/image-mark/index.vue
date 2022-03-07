@@ -4,7 +4,7 @@
  * @Autor: liuhongbin
  * @Date: 2022-01-06 15:08:05
  * @LastEditors: liuhongbin
- * @LastEditTime: 2022-02-18 17:39:33
+ * @LastEditTime: 2022-03-07 11:58:56
 -->
 <template>
   <div class="manual-annotation-detail">
@@ -26,14 +26,26 @@
           <div class="annotation-canvas" :style="{'width': `${maxWidth}px`,'height': `${maxHeight}px`}">
             <!-- 画板 -->
             <canvas id="canvas" width="0" height="0"></canvas>
+            <!-- 文本检测标签 -->
+            <div v-if="isShowInputDialog" class="text-detect-container" :style="{'left': `${inputDialogLeft}px`,'top': `${inputDialogTop}px`}">
+              <div class="text-detect-txt">
+                请输入框选文字
+                <i class="iconfont icon-Close icon-item" @click="resetInputDialog"></i>
+              </div>
+              <el-form ref="inputForm" :model="inputForm" :rules="inputRules" label-width="110px" @submit.native.prevent>
+                <el-form-item prop="textName">
+                  <el-input v-model="inputForm.textName" auto-complete="off" size="small" @keyup.enter.native="confirmAnnotxt"></el-input>
+                </el-form-item>
+              </el-form>
+            </div>
           </div>
         </div>
       </div>
       <div class="annotation-label" :style="{width: `calc(100% - ${maxWidth}px)`}">
         <div class="annotation-title">
           <p class="content-search-label">标签栏</p>
-          <!-- 添加删除标签只有管理者可以进行操作 -->
-          <div class="operate-btn">
+          <!-- 1.添加删除标签只有管理者可以进行操作 2. 文本检测不显示-->
+          <div v-if="componentsType !== 'text_detect'" class="operate-btn">
             <el-button v-permission="!isCanManage" type="primary" size="mini" @click="createLabel">添加标签</el-button>
             <el-button v-permission="!isCanManage" type="danger" size="mini" @click="deleteLabel">删除标签</el-button>
           </div>
@@ -45,7 +57,7 @@
               <div v-for="item in annotationLabelListShow" :key="item" class="label-list-item">
                 <div class="list-item-top">
                   <p class="label-name">
-                    <el-radio v-model="labelChecked" :label="item" :disabled="!isCanOperate" @change="changeLabelSelected(item)"></el-radio>
+                    <el-radio v-if="componentsType !== 'text_detect'" v-model="labelChecked" :label="item" :disabled="!isCanOperate" @change="changeLabelSelected(item)"></el-radio>
                     <span class="label-tag-name">{{ item.name }}</span>
                   </p>
                   <p v-if="!noSign" class="label-expend" @click="operateExpend(item)">标注记录&nbsp;<i :class="item.expend ? 'el-icon-arrow-down' : 'el-icon-arrow-right'"></i></p>
@@ -53,7 +65,7 @@
                 <div v-show="item.expend" class="label-annotation-content">
                   <ul v-if="item.annotation_info.shapes.length" class="annotation-content-list">
                     <li v-for="(tagitem, index) in item.annotation_info.shapes" :key="index" class="item" :title="tagitem.points">
-                      <span v-if="isCanOperate" class="del" @click="deletePoint(index,item.annotation_info.shapes)">x</span>
+                      <span v-if="isCanOperate" class="del" @click="deletePoint(index,item.annotation_info.shapes,item.name)">x</span>
                       {{ index+1 }}:&nbsp;&nbsp;{{ tagitem.points }}
                     </li>
                   </ul>
@@ -84,6 +96,11 @@ import {
   getTag
 } from '@/api/image.service'
 
+/**
+ * 文本检测text_detect： 先画框填标签
+ * 图像分类： 直接选标签不画框
+ * 图片检测： 选标签后画框
+ */
 export default {
   name: 'ManualAnnotation',
   components: {
@@ -137,7 +154,6 @@ export default {
       imgData: '',
       skipNumber: '', // 跳转数量
       projectInfoStatus: false,
-      checked: false,
       isPolygon: 'rectangle',
       datasetStatus: false,
       form: {
@@ -166,7 +182,20 @@ export default {
       recognitionStatus: false,
       // 添加以及删除标签只有管理员可用
       isCanManage: JSON.parse(_localStorage.isCanManage),
-      annotationTaskId: JSON.parse(_localStorage.annotationInfo).id // 任务id，供标签栏使用，标签跟随任务
+      annotationTaskId: JSON.parse(_localStorage.annotationInfo).id, // 任务id，供标签栏使用，标签跟随任务
+      componentsType: _localStorage.task_type, // 组件类型 文本检测、图片检测、图片分类
+      isShowInputDialog: false, // 是否显示标签输入框
+      inputForm: {
+        textName: '' // 文本检测输入文字
+      },
+      inputDialogLeft: 0, // 文本检测弹窗left
+      inputDialogTop: 0, // 文本检测弹窗top
+      inputRules: {
+        textName: [
+          { required: true, message: '请输入框选文字', trigger: 'blur' }
+        ]
+      }
+      // isHaveDrawFinish: false , // 文本检测
     }
   },
   computed: {
@@ -374,14 +403,24 @@ export default {
 
       // 鼠标点击事件
       canvas.onmousedown = (event) => {
+        // 图像分类不需要画框标注
         if (this.noSign || !this.isCanOperate) return
-        if (!this.labelChecked) {
+        // 文本检测为先画框再画标签
+        if (!this.labelChecked && this.componentsType !== 'text_detect') {
           this.$message({
             showClose: true,
             message: '请先选择标签再进行标注！',
             type: 'error'
           })
           return
+        }
+        // 文本检测，矩形弹框初始化
+        if (this.componentsType === 'text_detect' && this.isPolygon === 'rectangle') {
+          this.resetInputDialog()
+        }
+        // 文本检测多边形，如果有画完但是没确定的框，再重新画框时候，先进行初始化操作
+        if (this.componentsType === 'text_detect' && this.isPolygon === 'polygon' && this.isFinished) {
+          this.resetInputDialog()
         }
         if (this.isPolygon === 'rectangle') {
           // 初始化宽度和高度
@@ -406,25 +445,27 @@ export default {
             this.startPointX = this.originX
             this.startPointY = this.originY
             this.isFinished = true
-            if (!this.checked) {
-              // this.recordPolygonData("无标签");
-              this.recordPolygonData(this.annotationChecked.name)
+            // 如果先选择标签再进行标注 非文本检测
+            if (this.annotationChecked.name) {
+              // 非文本检测 记录标签
+              this.recordPolygonData()
+              // 画label
+              console.log('多边形点', this.polygonPoints)
+              let polygonMinX = 99999999
+              let polygonMaxX = 0
+              let polygonMinY = 99999999
+              let polygonMaxY = 0
+              this.polygonPoints.forEach((item) => {
+                item[0] < polygonMinX ? polygonMinX = item[0] : null
+                item[0] > polygonMaxX ? polygonMaxX = item[0] : null
+                item[1] < polygonMinY ? polygonMinY = item[1] : null
+                item[1] > polygonMaxY ? polygonMaxY = item[1] : null
+              })
+              // 多边形绘制结束显示标签
+              c.fillStyle = 'red'
+              c.font = '14px sans-serif'
+              c.fillText(this.annotationChecked.name, polygonMinX, polygonMinY + (polygonMaxY - polygonMinY) / 2)
             }
-            console.log('多边形点', this.polygonPoints)
-            let polygonMinX = 99999999
-            let polygonMaxX = 0
-            let polygonMinY = 99999999
-            let polygonMaxY = 0
-            this.polygonPoints.forEach((item) => {
-              item[0] < polygonMinX ? polygonMinX = item[0] : null
-              item[0] > polygonMaxX ? polygonMaxX = item[0] : null
-              item[1] < polygonMinY ? polygonMinY = item[1] : null
-              item[1] > polygonMaxY ? polygonMaxY = item[1] : null
-            })
-            // 多边形绘制结束显示标签
-            c.fillStyle = 'red'
-            c.font = '14px sans-serif'
-            c.fillText(this.annotationChecked.name, polygonMinX, polygonMinY + (polygonMaxY - polygonMinY) / 2)
           } else {
             this.startPointX = event.offsetX
             this.startPointY = event.offsetY
@@ -460,18 +501,24 @@ export default {
       canvas.onmouseup = () => {
         if (this.noSign || !this.isCanOperate) return
         // 需先选择标签再进行绘制
-        if (!this.labelChecked) {
+        if (!this.labelChecked && this.componentsType !== 'text_detect') {
           return
         }
         this.drag = false
         if (this.isPolygon === 'rectangle') {
           // if语句防止用户不小心点击了图片就记录点坐标(仅当高于5像素点时记录)
           if (Math.abs(this.width) > 5 && Math.abs(this.height) > 5) {
-            if (this.checked === true) {
-              this.openInputDialog()
+            // 如果是文本检测
+            if (this.componentsType === 'text_detect') {
+              const maxX = this.mouse.originX > this.mouse.endX ? this.mouse.originX : this.mouse.endX
+              const maxY = this.mouse.originY > this.mouse.endY ? this.mouse.originY : this.mouse.endY
+              // 文本检测打开填写便签弹框
+              const canvas = document.getElementById('canvas')
+              this.inputDialogLeft = maxX + (this.maxWidth - canvas.width) / 2
+              this.inputDialogTop = maxY - 50 - (this.maxHeight - canvas.height) / 2
+              this.isShowInputDialog = true
             } else {
-              // this.recordData("无标签");
-              this.recordData(this.annotationChecked.name)
+              this.recordData()
               this.drawImg()
             }
           } else {
@@ -484,8 +531,19 @@ export default {
           }
         }
         if (this.isPolygon === 'polygon') {
-          if (this.checked === true && this.isFinished) {
-            this.openInputDialog()
+          // 如果是文本检测并画框完成
+          if (this.componentsType === 'text_detect' && this.isFinished) {
+            let polygonMaxX = 0
+            let polygonMaxY = 0
+            this.polygonPoints.forEach((item) => {
+              item[0] > polygonMaxX ? polygonMaxX = item[0] : null
+              item[1] > polygonMaxY ? polygonMaxY = item[1] : null
+            })
+            // 文本检测打开填写便签弹框
+            const canvas = document.getElementById('canvas')
+            this.inputDialogLeft = polygonMaxX + (this.maxWidth - canvas.width) / 2
+            this.inputDialogTop = polygonMaxY - 50 - (this.maxHeight - canvas.height) / 2
+            this.isShowInputDialog = true
           } else {
             // do nothing
           }
@@ -536,30 +594,6 @@ export default {
       c.fill()
       c.closePath()
     },
-
-    // 输入标注名称
-    openInputDialog() {
-      this.$prompt('请输入标注名称', '', {
-        confirmButtonText: '确定',
-        cancelButtonText: '取消'
-      }).then(({ value }) => {
-        if (!value) {
-          this.$message({
-            showClose: true,
-            message: '标注名称不能为空！',
-            type: 'error'
-          })
-        } else if (this.isPolygon === 'rectangle') {
-          this.recordData(value)
-        } else {
-          this.recordPolygonData(value)
-        }
-        this.drawImg()
-      }).catch(() => {
-        this.drawImg()
-      })
-    },
-
     // 根据已有点绘制打标图形
     drawImg() {
       var canvas = document.getElementById('canvas')
@@ -569,7 +603,7 @@ export default {
       img.src = this.imgUrl
       c.drawImage(img, 0, 0, img.width / this.scale, img.height / this.scale)
 
-      console.log('annotationLabelList', this.annotationLabelList)
+      // console.log('annotationLabelList', this.annotationLabelList)
       this.annotationLabelList.forEach((annotationItem) => {
         // 绘制
         annotationItem.annotation_info.shapes.forEach((shapeItem) => {
@@ -608,7 +642,7 @@ export default {
     },
 
     // 将相关数据存入points变量传给后端(矩形)
-    recordData() {
+    recordData(name = '') { // 选择标签or文本检测自己输入标签
       this.isEdit = true
       const x1 = this.mouse.originX
       const y1 = this.mouse.originY
@@ -640,12 +674,30 @@ export default {
         image_height: imageHeight,
         image_width: imageWidth
       }
-      this.annotationChecked.property = property
-      this.annotationChecked.annotation_info.shapes.push(shapesItem)
+      if (name) {
+        const isExit = this.annotationLabelList.filter(annoItem => annoItem.name === name)
+        if (isExit.length) {
+          isExit[0].annotation_info.shapes.push(shapesItem)
+        } else {
+          const annoItem = {
+            annotation_info: {
+              shapes: [shapesItem]
+            },
+            name: name,
+            expend: false,
+            property: property
+          }
+          this.annotationLabelList.push(annoItem)
+        }
+      } else {
+        this.annotationChecked.property = property
+        this.annotationChecked.annotation_info.shapes.push(shapesItem)
+      }
     },
 
     // 将相关数据存入points变量传给后端(多边形)
-    recordPolygonData() {
+    recordPolygonData(name = '') { // 以此分辨是否为选择标签or输入标签
+      console.log(111113333333)
       this.isEdit = true
       const points = this.polygonPoints
 
@@ -662,8 +714,25 @@ export default {
         image_height: imageHeight,
         image_width: imageWidth
       }
-      this.annotationChecked.property = property
-      this.annotationChecked.annotation_info.shapes.push(shapesItem)
+      if (name) {
+        const isExit = this.annotationLabelList.filter(annoItem => annoItem.name === name)
+        if (isExit.length) {
+          isExit[0].annotation_info.shapes.push(shapesItem)
+        } else {
+          const annoItem = {
+            annotation_info: {
+              shapes: [shapesItem]
+            },
+            name: name,
+            expend: false,
+            property: property
+          }
+          this.annotationLabelList.push(annoItem)
+        }
+      } else {
+        this.annotationChecked.property = property
+        this.annotationChecked.annotation_info.shapes.push(shapesItem)
+      }
     },
 
     // 重写points的结构, 转换成符合后端需求的格式。（此段代码可以优化 -> 与recordData/recordPolygonData方法合并）
@@ -746,7 +815,7 @@ export default {
         }
         // this.imgData = res.data.data
         this.imgUrl = res.data.data.path
-        console.log(this.imgUrl)
+        // console.log(this.imgUrl)
 
         await this.getTag()
         // canvas初始化
@@ -892,6 +961,7 @@ export default {
     },
     // 上一步or下一步
     async checkHandler(status) {
+      this.componentsType === 'text_detect' && this.resetInputDialog()
       this.searchTag('')
       if (this.isEdit || this.noSign) {
         // 非管理者or协作者不走保存接口
@@ -907,13 +977,19 @@ export default {
     },
 
     // 删除某个标记点
-    deletePoint(index, item) {
+    deletePoint(index, item, name) {
       item.splice(index, 1)
       this.isEdit = true
       this.drawImg()
+      // 文本检测，如果标签下没有标记，则删除该标签
+      if (this.componentsType === 'text_detect' && item.length === 0) {
+        const index = this.annotationLabelList.findIndex(item => item.name === name)
+        this.annotationLabelList.splice(index, 1)
+      }
     },
     // 过滤跳转数据
     replaceSkipNumber(e) {
+      this.componentsType === 'text_detect' && this.resetInputDialog()
       this.skipNumber = this.skipNumber.replace(/[^\d]/g, '')
       if (e.code === 'Enter') {
         this.skipPageNumber()
@@ -934,6 +1010,11 @@ export default {
     },
     // 用户点击「多边形」这个多选框后,弹出提示框避免用户错误操作
     jumpHint() {
+      // 更换时清除未确认的标签
+      if (this.componentsType === 'text_detect') {
+        this.drawImg()
+        this.isShowInputDialog = false
+      }
       if (this.isPolygon === 'polygon') {
         this.$message({
           showClose: true,
@@ -941,6 +1022,26 @@ export default {
           type: 'info'
         })
       }
+    },
+    // 确认标注
+    confirmAnnotxt() {
+      this.$refs.inputForm.validate((valid) => {
+        if (!valid) {
+          return
+        }
+        if (this.isPolygon === 'rectangle') {
+          this.recordData(this.inputForm.textName)
+        } else {
+          this.recordPolygonData(this.inputForm.textName)
+        }
+        this.resetInputDialog()
+      })
+    },
+    // 文本检测关闭输入弹窗
+    resetInputDialog() {
+      this.isShowInputDialog = false
+      this.inputForm.textName = ''
+      this.drawImg()
     }
   }
 }
