@@ -4,7 +4,7 @@
  * @Autor: liuhongbin
  * @Date: 2022-01-06 15:08:05
  * @LastEditors: liuhongbin
- * @LastEditTime: 2022-02-28 15:14:36
+ * @LastEditTime: 2022-03-07 11:58:56
 -->
 <template>
   <div class="manual-annotation-detail">
@@ -513,8 +513,9 @@ export default {
               const maxX = this.mouse.originX > this.mouse.endX ? this.mouse.originX : this.mouse.endX
               const maxY = this.mouse.originY > this.mouse.endY ? this.mouse.originY : this.mouse.endY
               // 文本检测打开填写便签弹框
-              this.inputDialogLeft = maxX
-              this.inputDialogTop = maxY
+              const canvas = document.getElementById('canvas')
+              this.inputDialogLeft = maxX + (this.maxWidth - canvas.width) / 2
+              this.inputDialogTop = maxY - 50 - (this.maxHeight - canvas.height) / 2
               this.isShowInputDialog = true
             } else {
               this.recordData()
@@ -539,8 +540,9 @@ export default {
               item[1] > polygonMaxY ? polygonMaxY = item[1] : null
             })
             // 文本检测打开填写便签弹框
-            this.inputDialogLeft = polygonMaxX
-            this.inputDialogTop = polygonMaxY
+            const canvas = document.getElementById('canvas')
+            this.inputDialogLeft = polygonMaxX + (this.maxWidth - canvas.width) / 2
+            this.inputDialogTop = polygonMaxY - 50 - (this.maxHeight - canvas.height) / 2
             this.isShowInputDialog = true
           } else {
             // do nothing
