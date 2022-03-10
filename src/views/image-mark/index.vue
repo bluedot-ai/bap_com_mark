@@ -4,7 +4,7 @@
  * @Autor: liuhongbin
  * @Date: 2022-01-06 15:08:05
  * @LastEditors: liuhongbin
- * @LastEditTime: 2022-03-10 10:13:28
+ * @LastEditTime: 2022-03-10 11:24:21
 -->
 <template>
   <div class="manual-annotation-detail">
@@ -30,7 +30,7 @@
             <div v-if="isShowInputDialog" class="text-detect-container" :style="{'left': `${inputDialogLeft}px`,'top': `${inputDialogTop}px`}">
               <div class="text-detect-txt">
                 请输入框选文字
-                <i class="iconfont icon-Close icon-close-item" @click="resetInputDialog"></i>
+                <i class="el-icon-close icon-close-item" @click="resetInputDialog"></i>
               </div>
               <el-form ref="inputForm" :model="inputForm" :rules="inputRules" label-width="110px" @submit.native.prevent>
                 <el-form-item prop="textName">
