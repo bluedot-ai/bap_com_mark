@@ -4,7 +4,7 @@
  * @Autor: liuhongbin
  * @Date: 2022-01-06 15:08:05
  * @LastEditors: liuhongbin
- * @LastEditTime: 2022-03-10 11:24:21
+ * @LastEditTime: 2022-03-11 14:38:25
 -->
 <template>
   <div class="manual-annotation-detail">
@@ -229,15 +229,15 @@ export default {
   },
   created() {
     this.dynamicsizes()
-  },
-  async mounted() {
     // 当前用户名
     this.annotationId = _localStorage.annotation_id
     // this.currentIndex = _localStorage.currentIndex
     this.fileId = _localStorage.file.id
+    this.spaceId = _localStorage.space_id
+  },
+  async mounted() {
     await this.getImageList()
     // 获取标注信息
-
     // await this.getTag()
     this.getAnnotationInfo()
   },
