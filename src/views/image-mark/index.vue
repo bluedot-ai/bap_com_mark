@@ -4,7 +4,7 @@
  * @Autor: liuhongbin
  * @Date: 2022-01-06 15:08:05
  * @LastEditors: liuhongbin
- * @LastEditTime: 2022-03-11 14:38:25
+ * @LastEditTime: 2022-03-21 12:32:16
 -->
 <template>
   <div class="manual-annotation-detail">
@@ -806,12 +806,13 @@ export default {
         }
         // 本地暂时写死IP和Port
         // this.currentIndex = index
+        const tempUrl = res.data.data.file_paths.enhancement_url ? res.data.data.file_paths.enhancement_url : res.data.data.file_paths.file_url
         if (window.location.hostname === 'localhost') {
           // const api = process.env.VUE_APP_API_ANNOTATION
           const api = 'http://10.50.120.5:38449'
-          res.data.data.path = `${api}${res.data.data.file_paths.enhancement_url}`
+          res.data.data.path = `${api}${tempUrl}`
         } else {
-          res.data.data.path = `${this.origin}${res.data.data.file_paths.enhancement_url}`
+          res.data.data.path = `${this.origin}${tempUrl}`
         }
         // this.imgData = res.data.data
         this.imgUrl = res.data.data.path
