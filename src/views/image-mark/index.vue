@@ -4,7 +4,7 @@
  * @Autor: liuhongbin
  * @Date: 2022-01-06 15:08:05
  * @LastEditors: liuhongbin
- * @LastEditTime: 2022-03-21 12:32:16
+ * @LastEditTime: 2022-03-24 10:23:38
 -->
 <template>
   <div class="manual-annotation-detail">
@@ -894,6 +894,9 @@ export default {
           message: '当前是第一张',
           type: 'warning'
         })
+      } else {
+        this.annotationChecked = {}
+        this.labelChecked = ''
       }
       // 获取图片详情
       this.getImgInfo(this.currentIndex)
@@ -914,6 +917,9 @@ export default {
           message: '当前是最后一张',
           type: 'warning'
         })
+      } else {
+        this.annotationChecked = {}
+        this.labelChecked = ''
       }
       // 获取图片详情
       this.getImgInfo(this.currentIndex)
