@@ -3,8 +3,8 @@
  * @Version: 2.0
  * @Autor: liuhongbin
  * @Date: 2022-01-06 15:08:05
- * @LastEditors: liuhongbin
- * @LastEditTime: 2022-03-24 10:23:38
+ * @LastEditors: liyumeng
+ * @LastEditTime: 2022-04-27 16:43:54
 -->
 <template>
   <div class="manual-annotation-detail">
@@ -16,8 +16,9 @@
             <p class="annotation-operate-number">{{ currentIndex }} /&nbsp;{{ total }}</p>
             <p class="annotation-operate-skip">跳转到&nbsp;&nbsp;<input v-model="skipNumber" class="input-skip" @keyup="replaceSkipNumber($event)">&nbsp;&nbsp;张</p>
             <el-button type="primary" size="mini" :disabled="canvasLoading" @click="checkHandler('down')">下一张</el-button>
+            <el-button type="primary" size="mini" :disabled="canvasLoading" @click="saveSign">保存</el-button>
           </div>
-          <el-radio-group v-if="!noSign" v-model="isPolygon" class="oper-btn" @change="jumpHint">
+          <el-radio-group v-model="isPolygon" class="oper-btn" @change="jumpHint">
             <el-radio label="polygon" :disabled="!isCanOperate">多边形</el-radio>
             <el-radio label="rectangle" :disabled="!isCanOperate">矩形</el-radio>
           </el-radio-group>
@@ -347,7 +348,7 @@ export default {
 
           temp.push(tagItem)
         })
-
+        this.tagValue = ''
         this.annotationLabelList = cloneDeep(temp)
         this.annotationLabelListShow = this.annotationLabelList
         if (this.noSign) {
@@ -972,14 +973,24 @@ export default {
       this.searchTag('')
       if (this.isEdit || this.noSign) {
         // 非管理者or协作者不走保存接口
-        if (this.isCanOperate) {
-          await this.saveImgInfo()
-        }
+        // if (this.isCanOperate) {
+        //   await this.saveImgInfo()
+        // }
         this.annotationLabelList = []
         status === 'up' ? this.previousImg() : this.nextImg('init')
       } else {
         this.annotationLabelList = []
         status === 'up' ? this.previousImg() : this.nextImg()
+      }
+    },
+    async saveSign() {
+      if (this.isCanOperate) {
+        await this.saveImgInfo()
+        this.$message({
+          showClose: true,
+          message: '保存成功',
+          type: 'success'
+        })
       }
     },
 
