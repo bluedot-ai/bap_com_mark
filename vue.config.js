@@ -70,7 +70,7 @@ module.exports = {
     },
     proxy: {
       '/v1': {
-        target: 'http://10.70.12.11:30772', // 开发环境
+        target: 'http://10.50.120.5:38449', // 开发环境
         changeOrigin: true
       }
     }
