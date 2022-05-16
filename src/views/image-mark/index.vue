@@ -4,7 +4,7 @@
  * @Autor: liuhongbin
  * @Date: 2022-01-06 15:08:05
  * @LastEditors: liyumeng
- * @LastEditTime: 2022-04-27 16:43:54
+ * @LastEditTime: 2022-05-16 14:52:20
 -->
 <template>
   <div class="manual-annotation-detail">
@@ -810,7 +810,7 @@ export default {
         const tempUrl = res.data.data.file_paths.enhancement_url ? res.data.data.file_paths.enhancement_url : res.data.data.file_paths.file_url
         if (window.location.hostname === 'localhost') {
           // const api = process.env.VUE_APP_API_ANNOTATION
-          const api = 'http://10.50.120.5:38449'
+          const api = 'http://10.70.12.11:8081'
           res.data.data.path = `${api}${tempUrl}`
         } else {
           res.data.data.path = `${this.origin}${tempUrl}`
@@ -991,6 +991,8 @@ export default {
           message: '保存成功',
           type: 'success'
         })
+        this.annotationLabelList = []
+        this.getImgInfo()
       }
     },
 
