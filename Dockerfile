@@ -3,11 +3,11 @@ FROM daocloud.io/library/node:13 as dist
 WORKDIR /app
 
 ADD package.json .
-RUN npm config set disturl https://npm.taobao.org/dist --global
-RUN npm config set sass_binary_site https://npm.taobao.org/mirrors/node-sass/
-RUN npm config set phantomjs_cdnurl http://npm.taobao.org/mirrors/phantomjs
-RUN npm config set ELECTRON_MIRROR http://npm.taobao.org/mirrors/electron/
-RUN npm config set registry https://registry.npm.taobao.org
+RUN npm config set disturl https://npmmirror.com/dist --global
+RUN npm config set sass_binary_site https://npmmirror.com/mirrors/node-sass/
+RUN npm config set phantomjs_cdnurl http://npmmirror.com/mirrors/phantomjs
+RUN npm config set ELECTRON_MIRROR http://npmmirror.com/mirrors/electron/
+RUN npm config set registry https://registry.npmmirror.com/
 RUN npm install
 
 ADD . .
@@ -23,6 +23,6 @@ EXPOSE 80
 
 COPY do.sh /
 RUN chmod +x do.sh
-ENV BACKEND=' '
+ENV BACKEND=''
 
 ENTRYPOINT ["/do.sh"]
