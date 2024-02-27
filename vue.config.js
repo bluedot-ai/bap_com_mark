@@ -51,7 +51,7 @@ module.exports = {
    */
   publicPath: '/',
   outputDir: 'dist',
-  // assetsDir: 'femark',
+  assetsDir: 'markRes',
   parallel: false,
   lintOnSave: process.env.NODE_ENV === 'development',
   productionSourceMap: false,
