@@ -3,8 +3,8 @@
  * @Version: 2.0
  * @Autor: liuhongbin
  * @Date: 2022-01-06 15:08:05
- * @LastEditors: liuhongbin
- * @LastEditTime: 2022-01-06 17:22:28
+ * @LastEditors: liyumeng
+ * @LastEditTime: 2022-05-16 14:52:20
 -->
 <template>
   <div class="manual-annotation-detail">
@@ -12,47 +12,61 @@
       <div class="annotation-content" :style="{'width': `${maxWidth}px`}">
         <div class="annotation-check-box">
           <div class="annotation-operate">
-            <el-button type="primary" size="mini" @click="checkHandler('up')">上一张</el-button>
-            <p class="annotation-operate-number">{{ currentIndex }} /&nbsp;{{ annotationInfo.total }}</p>
+            <el-button type="primary" size="mini" :disabled="canvasLoading" @click="checkHandler('up')">上一张</el-button>
+            <p class="annotation-operate-number">{{ currentIndex }} /&nbsp;{{ total }}</p>
             <p class="annotation-operate-skip">跳转到&nbsp;&nbsp;<input v-model="skipNumber" class="input-skip" @keyup="replaceSkipNumber($event)">&nbsp;&nbsp;张</p>
-            <el-button type="primary" size="mini" @click="checkHandler('down')">下一张</el-button>
+            <el-button type="primary" size="mini" :disabled="canvasLoading" @click="checkHandler('down')">下一张</el-button>
+            <el-button type="primary" size="mini" :disabled="canvasLoading" @click="saveSign">保存</el-button>
           </div>
           <el-radio-group v-model="isPolygon" class="oper-btn" @change="jumpHint">
-            <el-radio label="polygon">多边形</el-radio>
-            <el-radio label="rectangle">矩形</el-radio>
+            <el-radio label="polygon" :disabled="!isCanOperate">多边形</el-radio>
+            <el-radio label="rectangle" :disabled="!isCanOperate">矩形</el-radio>
           </el-radio-group>
         </div>
         <div v-loading="canvasLoading" class="annotation-canvas-container" element-loading-background="rgba(0, 0, 0, 0.3)">
           <div class="annotation-canvas" :style="{'width': `${maxWidth}px`,'height': `${maxHeight}px`}">
             <!-- 画板 -->
             <canvas id="canvas" width="0" height="0"></canvas>
+            <!-- 文本检测标签 -->
+            <div v-if="isShowInputDialog" class="text-detect-container" :style="{'left': `${inputDialogLeft}px`,'top': `${inputDialogTop}px`}">
+              <div class="text-detect-txt">
+                请输入框选文字
+                <i class="el-icon-close icon-close-item" @click="resetInputDialog"></i>
+              </div>
+              <el-form ref="inputForm" :model="inputForm" :rules="inputRules" label-width="110px" @submit.native.prevent>
+                <el-form-item prop="textName">
+                  <el-input v-model="inputForm.textName" auto-complete="off" size="small" @keyup.enter.native="confirmAnnotxt"></el-input>
+                </el-form-item>
+              </el-form>
+            </div>
           </div>
         </div>
       </div>
       <div class="annotation-label" :style="{width: `calc(100% - ${maxWidth}px)`}">
         <div class="annotation-title">
           <p class="content-search-label">标签栏</p>
-          <div class="operate-btn">
-            <el-button type="primary" size="mini" @click="createLabel">添加标签</el-button>
-            <el-button type="danger" size="mini" @click="deleteLabel">删除标签</el-button>
+          <!-- 1.添加删除标签只有管理者可以进行操作 2. 文本检测不显示-->
+          <div v-if="componentsType !== 'text_detect'" class="operate-btn">
+            <el-button v-permission="!isCanManage" type="primary" size="mini" @click="createLabel">添加标签</el-button>
+            <el-button v-permission="!isCanManage" type="danger" size="mini" @click="deleteLabel">删除标签</el-button>
           </div>
         </div>
         <div class="content-tags-search">
           <el-input v-model="tagValue" placeholder="请输入标签名称" prefix-icon="el-icon-search" size="small" @input="searchTag"></el-input>
           <div v-loading="tagsLoading" class="label-list-container" :style="{'height': `${maxHeight}px`}">
             <div class="list-container-scroll">
-              <div v-for="item in annotationLabelListShow" :key="item.name" class="label-list-item">
+              <div v-for="item in annotationLabelListShow" :key="item" class="label-list-item">
                 <div class="list-item-top">
                   <p class="label-name">
-                    <el-radio v-model="labelChecked" :label="item" @change="changeLabelSelected(item)"></el-radio>
+                    <el-radio v-if="componentsType !== 'text_detect'" v-model="labelChecked" :label="item" :disabled="!isCanOperate" @change="changeLabelSelected(item)"></el-radio>
                     <span class="label-tag-name">{{ item.name }}</span>
                   </p>
-                  <p class="label-expend" @click="operateExpend(item)">标注记录&nbsp;<i :class="item.expend ? 'el-icon-arrow-down' : 'el-icon-arrow-right'"></i></p>
+                  <p v-if="!noSign" class="label-expend" @click="operateExpend(item)">标注记录&nbsp;<i :class="item.expend ? 'el-icon-arrow-down' : 'el-icon-arrow-right'"></i></p>
                 </div>
                 <div v-show="item.expend" class="label-annotation-content">
-                  <ul v-if="item.tag_info.shapes.length" class="annotation-content-list">
-                    <li v-for="(tagitem, index) in item.tag_info.shapes" :key="index" class="item" :title="tagitem.points">
-                      <span class="del" @click="deletePoint(index,item.tag_info.shapes)">x</span>
+                  <ul v-if="item.annotation_info.shapes.length" class="annotation-content-list">
+                    <li v-for="(tagitem, index) in item.annotation_info.shapes" :key="index" class="item" :title="tagitem.points">
+                      <span v-if="isCanOperate" class="del" @click="deletePoint(index,item.annotation_info.shapes,item.name)">x</span>
                       {{ index+1 }}:&nbsp;&nbsp;{{ tagitem.points }}
                     </li>
                   </ul>
@@ -64,23 +78,30 @@
       </div>
     </div>
     <!-- 新建标签 -->
-    <CreateLabel ref="labelDialog" :pic-id="pictureId" :annotation-id="annotationId" @toGetTaskTagsList="getPicAnnotation"></CreateLabel>
+    <CreateLabel ref="labelDialog" :pic-id="pictureId" :annotation-id="annotationTaskId" @toGetTaskTagsList="getTag"></CreateLabel>
     <!-- 删除标签 -->
-    <DeleteLabel ref="labelDelete" :tags-list="annotationLabelList" :annotation-id="annotationId" @toGetTaskTagsList="getPicAnnotation"></DeleteLabel>
+    <DeleteLabel ref="labelDelete" :tags-list="annotationLabelList" :annotation-id="annotationTaskId" @toGetTaskTagsList="getTag"></DeleteLabel>
   </div>
 </template>
 <script>
-// import { get } from 'vuex-pathify';
 import CreateLabel from './components/create-label.vue'
 import DeleteLabel from './components/delete-label.vue'
+import { cloneDeep } from 'lodash'
+import { _localStorage } from '@/plugins/storage'
 // api
 import {
   getInfo,
   getImgInfo,
-  getPicAnnotation,
-  saveImgInfo
+  saveImgInfo,
+  getImageList,
+  getTag
 } from '@/api/image.service'
 
+/**
+ * 文本检测text_detect： 先画框填标签
+ * 图像分类： 直接选标签不画框
+ * 图片检测： 选标签后画框
+ */
 export default {
   name: 'ManualAnnotation',
   components: {
@@ -92,16 +113,24 @@ export default {
       tagValue: '', // 标签栏标签
       labelChecked: false,
       annotationLabelList: [], // 保存用,所有的标签列表
-      annotationLabelListShow: [], // 标签列表搜索后的结果
+      annotationLabelListShow: [], // 标签列表搜索后的结果,
+      realAnnotationLabelList: [], // 真-标签列表
+      labelList: [], // ??
       annotationChecked: {},
       pictureId: '', // 正在操作的图片的id
+      pictureInfo: {}, // 图片信息
       isEdit: false, // 图片是否修改
       tagsLoading: false,
       canvasLoading: false, // canvasloading
-
+      imageList: [],
+      total: 0,
+      spaceId: _localStorage.space_id,
+      noSign: _localStorage.task_type === 'img_classification', // 图像分类
+      origin: _localStorage.origin,
       // 之前逻辑
       annotationId: '',
       annotationInfo: {},
+      fileId: '',
       currentIndex: '', // 当前图片的index
       localPath: '',
       imgUrl: '',
@@ -124,11 +153,8 @@ export default {
       points: [], // 要传给后端的所有数据
       lineColor: 'rgb(255, 0, 0)', // 框的颜色,
       imgData: '',
-      collectStatus: false, // 收藏夹状态
-      collectPicList: [],
       skipNumber: '', // 跳转数量
       projectInfoStatus: false,
-      checked: false,
       isPolygon: 'rectangle',
       datasetStatus: false,
       form: {
@@ -155,32 +181,73 @@ export default {
       endPointY: undefined,
       isFinished: false, // 判断该多边形是否画完
       recognitionStatus: false,
-      averageAccuracy: 0,
-      space: {
-        id: 'aa1ef62b-ac37-426d-9050-afd945bbeafc'
+      // 添加以及删除标签只有管理员可用
+      isCanManage: JSON.parse(_localStorage.isCanManage),
+      annotationTaskId: JSON.parse(_localStorage.annotationInfo).id, // 任务id，供标签栏使用，标签跟随任务
+      componentsType: _localStorage.task_type, // 组件类型 文本检测、图片检测、图片分类
+      isShowInputDialog: false, // 是否显示标签输入框
+      inputForm: {
+        textName: '' // 文本检测输入文字
+      },
+      inputDialogLeft: 0, // 文本检测弹窗left
+      inputDialogTop: 0, // 文本检测弹窗top
+      inputRules: {
+        textName: [
+          { required: true, message: '请输入框选文字', trigger: 'blur' }
+        ]
       }
+      // isHaveDrawFinish: false , // 文本检测
     }
   },
-
   computed: {
-    // ...get('space/*'),
-    getPercentage() {
-      return Math.floor(this.currentIndex / this.annotationInfo.total * 100) || 0
+    // 是否是协作任务的成员
+    isTeam() {
+      return this.annotationInfo.manager !== _localStorage.userName && this.annotationInfo.workers && this.annotationInfo.workers.some(i => i.username === _localStorage.userName)
+    },
+    // 不知道怎么进来的陌生人
+    isOther() {
+      return this.annotationInfo.manager !== _localStorage.userName && this.annotationInfo.workers && this.annotationInfo.workers.every(i => i.username !== _localStorage.userName)
+    },
+    // 用户是否具有权限进行操作。两种用户可以进行操作 1.标注任务管理权限 2.协作任务的协作者
+    isCanOperate() {
+      // 权限树中给予的权限，是否为管理权限
+      const isCanManage = JSON.parse(_localStorage.isCanManage)
+      // 是否为协作者
+      let isUser = false
+      const annotationInfo = _localStorage.annotationInfo
+      if (annotationInfo) {
+        const userName = _localStorage.userName
+        // 当前用户是否在协作者用户列表中
+        isUser = JSON.parse(annotationInfo).workers.some(item => item.username === userName)
+      }
+      return isCanManage || isUser
+    }
+  },
+  watch: {
+    labelChecked(v) {
+      console.log(v, 99)
     }
   },
   created() {
     this.dynamicsizes()
+    // 当前用户名
+    this.annotationId = _localStorage.annotation_id
+    // this.currentIndex = _localStorage.currentIndex
+    this.fileId = _localStorage.file.id
+    this.spaceId = _localStorage.space_id
   },
-  mounted() {
-    // this.annotationId = this.$route.params.id
-    // this.currentIndex = this.$route.params.picIndex
-    this.annotationId = 'faed26d3-6301-49f6-b27c-76bd948bad53'
-    this.currentIndex = 1
-    this.initCanvas()
+  async mounted() {
+    await this.getImageList()
+    // 获取标注信息
+    // await this.getTag()
     this.getAnnotationInfo()
   },
-
   methods: {
+    async getImageList() {
+      const res = await getImageList(this.spaceId, this.annotationId)
+      this.imageList = res.data.data || []
+      this.total = this.imageList.length || 0
+    },
     // 根据分辨率获取缩略图首屏数据
     dynamicsizes() {
       // 分辨率界限
@@ -256,32 +323,55 @@ export default {
     deleteLabel() {
       this.$refs.labelDelete.show()
     },
+    // 查询标签
+    async getTag() {
+      const params = {
+        annotation_file_id: this.fileId
+      }
+      this.tagsLoading = true
+      try {
+        const { data } = await getTag(this.spaceId, this.pictureInfo.annotation_task_id, params)
+        this.tagsLoading = false
+        const temp = []
+        data.data.labels.forEach((tagItem) => {
+          tagItem.expend = false
+          if (!tagItem.annotation_info) {
+            tagItem.annotation_info = {
+              shapes: []
+            }
+          }
+          this.annotationLabelList.forEach((item) => {
+            if (item.name === tagItem.name && item.annotation_info.shapes.length > 0) {
+              tagItem = cloneDeep(item)
+            }
+          })
+
+          temp.push(tagItem)
+        })
+        this.tagValue = ''
+        this.annotationLabelList = cloneDeep(temp)
+        this.annotationLabelListShow = this.annotationLabelList
+        if (this.noSign) {
+          if (this.annotationLabelListShow[0].id) {
+            this.labelChecked = this.annotationLabelListShow[0]
+          }
+        }
+        // this.getPicAnnotation()
+      } catch {
+        this.tagsLoading = false
+      }
+    },
     // 标签列表
     searchTag(val) {
       this.tagValue = val
       this.annotationLabelListShow = val ? this.annotationLabelList.filter(item => item.name.includes(val)) : this.annotationLabelList
     },
-    // 回退
-    back() {
-      this.$tool.go({
-        name: 'ManualAnnotationDetailList'
-      })
-    },
-
-    // 之前逻辑
-    getReSultNumber(index) {
-      return `${index + 1}：`
-    },
     // 获取当前标注的相关信息
-    getAnnotationInfo(isStart) {
-      getInfo(this.space.id, this.annotationId).then((res) => {
-        this.annotationInfo = res.data
-        this.averageAccuracy = res.data.average_accuracy ? Number(res.data.average_accuracy * 100).toFixed(2) : '0.00'
-        this.collectPicList = res.data.collected_image_list || []
+    getAnnotationInfo() {
+      getInfo(this.spaceId, this.annotationId).then((res) => {
+        this.annotationInfo = res.data.data
         // 收藏时不调用下面接口
-        if (!isStart) {
-          this.startAnnotation()
-        }
+        this.startAnnotation()
       })
     },
 
@@ -292,7 +382,7 @@ export default {
       // 声明一个img对象
       var img = new Image()
       img.src = this.imgUrl
-
+      console.log('图片加载前')
       // 图片加载完成后设定canvas大小并调用drawImage()方法
       img.onload = () => {
         console.log('图片加载', img.complete)
@@ -302,19 +392,36 @@ export default {
         canvas.width = this.imgWidth / this.scale
         canvas.height = this.imgHeight / this.scale
         c.drawImage(img, 0, 0, canvas.width, canvas.height)
-        this.drawImg()
+        // 获取标注
+        this.getPicAnnotation()
+        this.canvasLoading = false
         console.log('初始化绘制')
+      }
+      img.onerror = () => {
+        console.log('图片加载失败')
+        this.canvasLoading = false
       }
 
       // 鼠标点击事件
       canvas.onmousedown = (event) => {
-        if (!this.labelChecked) {
+        // 图像分类不需要画框标注
+        if (this.noSign || !this.isCanOperate) return
+        // 文本检测为先画框再画标签
+        if (!this.labelChecked && this.componentsType !== 'text_detect') {
           this.$message({
             showClose: true,
             message: '请先选择标签再进行标注！',
             type: 'error'
           })
           return
+        }
+        // 文本检测，矩形弹框初始化
+        if (this.componentsType === 'text_detect' && this.isPolygon === 'rectangle') {
+          this.resetInputDialog()
+        }
+        // 文本检测多边形，如果有画完但是没确定的框，再重新画框时候，先进行初始化操作
+        if (this.componentsType === 'text_detect' && this.isPolygon === 'polygon' && this.isFinished) {
+          this.resetInputDialog()
         }
         if (this.isPolygon === 'rectangle') {
           // 初始化宽度和高度
@@ -339,25 +446,27 @@ export default {
             this.startPointX = this.originX
             this.startPointY = this.originY
             this.isFinished = true
-            if (!this.checked) {
-              // this.recordPolygonData("无标签");
-              this.recordPolygonData(this.annotationChecked.name)
+            // 如果先选择标签再进行标注 非文本检测
+            if (this.annotationChecked.name) {
+              // 非文本检测 记录标签
+              this.recordPolygonData()
+              // 画label
+              console.log('多边形点', this.polygonPoints)
+              let polygonMinX = 99999999
+              let polygonMaxX = 0
+              let polygonMinY = 99999999
+              let polygonMaxY = 0
+              this.polygonPoints.forEach((item) => {
+                item[0] < polygonMinX ? polygonMinX = item[0] : null
+                item[0] > polygonMaxX ? polygonMaxX = item[0] : null
+                item[1] < polygonMinY ? polygonMinY = item[1] : null
+                item[1] > polygonMaxY ? polygonMaxY = item[1] : null
+              })
+              // 多边形绘制结束显示标签
+              c.fillStyle = 'red'
+              c.font = '14px sans-serif'
+              c.fillText(this.annotationChecked.name, polygonMinX, polygonMinY + (polygonMaxY - polygonMinY) / 2)
             }
-            console.log('多边形点', this.polygonPoints)
-            let polygonMinX = 99999999
-            let polygonMaxX = 0
-            let polygonMinY = 99999999
-            let polygonMaxY = 0
-            this.polygonPoints.forEach((item) => {
-              item[0] < polygonMinX ? polygonMinX = item[0] : null
-              item[0] > polygonMaxX ? polygonMaxX = item[0] : null
-              item[1] < polygonMinY ? polygonMinY = item[1] : null
-              item[1] > polygonMaxY ? polygonMaxY = item[1] : null
-            })
-            // 多边形绘制结束显示标签
-            c.fillStyle = 'red'
-            c.font = '14px sans-serif'
-            c.fillText(this.annotationChecked.name, polygonMinX, polygonMinY + (polygonMaxY - polygonMinY) / 2)
           } else {
             this.startPointX = event.offsetX
             this.startPointY = event.offsetY
@@ -391,19 +500,26 @@ export default {
 
       // 鼠标松开事件
       canvas.onmouseup = () => {
+        if (this.noSign || !this.isCanOperate) return
         // 需先选择标签再进行绘制
-        if (!this.labelChecked) {
+        if (!this.labelChecked && this.componentsType !== 'text_detect') {
           return
         }
         this.drag = false
         if (this.isPolygon === 'rectangle') {
           // if语句防止用户不小心点击了图片就记录点坐标(仅当高于5像素点时记录)
           if (Math.abs(this.width) > 5 && Math.abs(this.height) > 5) {
-            if (this.checked === true) {
-              this.openInputDialog()
+            // 如果是文本检测
+            if (this.componentsType === 'text_detect') {
+              const maxX = this.mouse.originX > this.mouse.endX ? this.mouse.originX : this.mouse.endX
+              const maxY = this.mouse.originY > this.mouse.endY ? this.mouse.originY : this.mouse.endY
+              // 文本检测打开填写便签弹框
+              const canvas = document.getElementById('canvas')
+              this.inputDialogLeft = maxX + (this.maxWidth - canvas.width) / 2
+              this.inputDialogTop = maxY - 50 - (this.maxHeight - canvas.height) / 2
+              this.isShowInputDialog = true
             } else {
-              // this.recordData("无标签");
-              this.recordData(this.annotationChecked.name)
+              this.recordData()
               this.drawImg()
             }
           } else {
@@ -416,29 +532,41 @@ export default {
           }
         }
         if (this.isPolygon === 'polygon') {
-          if (this.checked === true && this.isFinished) {
-            this.openInputDialog()
+          // 如果是文本检测并画框完成
+          if (this.componentsType === 'text_detect' && this.isFinished) {
+            let polygonMaxX = 0
+            let polygonMaxY = 0
+            this.polygonPoints.forEach((item) => {
+              item[0] > polygonMaxX ? polygonMaxX = item[0] : null
+              item[1] > polygonMaxY ? polygonMaxY = item[1] : null
+            })
+            // 文本检测打开填写便签弹框
+            const canvas = document.getElementById('canvas')
+            this.inputDialogLeft = polygonMaxX + (this.maxWidth - canvas.width) / 2
+            this.inputDialogTop = polygonMaxY - 50 - (this.maxHeight - canvas.height) / 2
+            this.isShowInputDialog = true
           } else {
             // do nothing
           }
         }
       }
     },
-
     // 调整导入图片的大小
     transformImgSize(width, height) {
-      if (width > this.maxWidth && height > this.maxHeight) {
+      if (width >= this.maxWidth && height >= this.maxHeight) {
         const scaleX = width / this.maxWidth
         const scaleY = height / this.maxHeight
         this.scale = scaleX > scaleY ? scaleX : scaleY
-      } else if (width > this.maxWidth) {
+      } else if (width >= this.maxWidth && height < this.maxHeight) {
         this.scale = width / this.maxWidth
-      } else if (height > this.maxHeight) {
+      } else if (height >= this.maxHeight && width < this.maxWidth) {
         this.scale = height / this.maxHeight
+      } else if (width < this.maxWidth && height < this.maxHeight) {
+        const scaleX = width / this.maxWidth
+        const scaleY = height / this.maxHeight
+        this.scale = scaleX > scaleY ? scaleX : scaleY
       }
-      console.log('scale', this.scale)
     },
-
     // 画框
     drawRect(x, y, width, height) {
       var c = document.getElementById('canvas').getContext('2d')
@@ -467,30 +595,6 @@ export default {
       c.fill()
       c.closePath()
     },
-
-    // 输入标注名称
-    openInputDialog() {
-      this.$prompt('请输入标注名称', '', {
-        confirmButtonText: '确定',
-        cancelButtonText: '取消'
-      }).then(({ value }) => {
-        if (!value) {
-          this.$message({
-            showClose: true,
-            message: '标注名称不能为空！',
-            type: 'error'
-          })
-        } else if (this.isPolygon === 'rectangle') {
-          this.recordData(value)
-        } else {
-          this.recordPolygonData(value)
-        }
-        this.drawImg()
-      }).catch(() => {
-        this.drawImg()
-      })
-    },
-
     // 根据已有点绘制打标图形
     drawImg() {
       var canvas = document.getElementById('canvas')
@@ -500,9 +604,10 @@ export default {
       img.src = this.imgUrl
       c.drawImage(img, 0, 0, img.width / this.scale, img.height / this.scale)
 
-      console.log('annotationLabelList', this.annotationLabelList)
+      // console.log('annotationLabelList', this.annotationLabelList)
       this.annotationLabelList.forEach((annotationItem) => {
-        annotationItem.tag_info.shapes.forEach((shapeItem) => {
+        // 绘制
+        annotationItem.annotation_info.shapes.forEach((shapeItem) => {
           let previousPointX = 0
           let previousPointY = 0
           const firstPointX = shapeItem.points[0][0]
@@ -532,14 +637,13 @@ export default {
           c.fillStyle = 'red'
           c.font = '14px sans-serif'
           c.fillText(annotationItem.name, polygonMinX, polygonMinY + (polygonMaxY - polygonMinY) / 2)
-
           this.drawLine(previousPointX, previousPointY, firstPointX, firstPointY)
         })
       })
     },
 
     // 将相关数据存入points变量传给后端(矩形)
-    recordData() {
+    recordData(name = '') { // 选择标签or文本检测自己输入标签
       this.isEdit = true
       const x1 = this.mouse.originX
       const y1 = this.mouse.originY
@@ -571,14 +675,30 @@ export default {
         image_height: imageHeight,
         image_width: imageWidth
       }
-      this.annotationChecked.property = property
-      // console.log(this.annotationChecked, shapesItem);
-      this.annotationChecked.tag_info.shapes.push(shapesItem)
-      console.log(this.annotationChecked)
+      if (name) {
+        const isExit = this.annotationLabelList.filter(annoItem => annoItem.name === name)
+        if (isExit.length) {
+          isExit[0].annotation_info.shapes.push(shapesItem)
+        } else {
+          const annoItem = {
+            annotation_info: {
+              shapes: [shapesItem]
+            },
+            name: name,
+            expend: false,
+            property: property
+          }
+          this.annotationLabelList.push(annoItem)
+        }
+      } else {
+        this.annotationChecked.property = property
+        this.annotationChecked.annotation_info.shapes.push(shapesItem)
+      }
     },
 
     // 将相关数据存入points变量传给后端(多边形)
-    recordPolygonData() {
+    recordPolygonData(name = '') { // 以此分辨是否为选择标签or输入标签
+      console.log(111113333333)
       this.isEdit = true
       const points = this.polygonPoints
 
@@ -595,9 +715,25 @@ export default {
         image_height: imageHeight,
         image_width: imageWidth
       }
-      this.annotationChecked.property = property
-      // console.log(this.annotationChecked, shapesItem);
-      this.annotationChecked.tag_info.shapes.push(shapesItem)
+      if (name) {
+        const isExit = this.annotationLabelList.filter(annoItem => annoItem.name === name)
+        if (isExit.length) {
+          isExit[0].annotation_info.shapes.push(shapesItem)
+        } else {
+          const annoItem = {
+            annotation_info: {
+              shapes: [shapesItem]
+            },
+            name: name,
+            expend: false,
+            property: property
+          }
+          this.annotationLabelList.push(annoItem)
+        }
+      } else {
+        this.annotationChecked.property = property
+        this.annotationChecked.annotation_info.shapes.push(shapesItem)
+      }
     },
 
     // 重写points的结构, 转换成符合后端需求的格式。（此段代码可以优化 -> 与recordData/recordPolygonData方法合并）
@@ -652,147 +788,157 @@ export default {
       this.points = []
       this.scale = 1
       this.isEdit = false
-
+      const finds = this.imageList.findIndex(i => i.id === this.fileId)
+      this.currentIndex = index || (finds === -1 ? 1 : finds + 1)
+      console.log(this.imageList, this.currentIndex - 1, this.imageList[this.currentIndex - 1])
+      this.fileId = this.imageList[this.currentIndex - 1] ? this.imageList[this.currentIndex - 1].id : ''
+      const params = {
+        annotation_file_id: this.fileId
+      }
       this.canvasLoading = true
-      getImgInfo(this.space.id, this.annotationId, index).then((res) => {
+      getImgInfo(this.spaceId, this.annotationId, params).then(async (res) => {
         // 获取图片标签
-        this.pictureId = res.data.id
+        this.pictureInfo = res.data.data
+        this.pictureId = res.data.data.id
+        // _localStorage.file_id = this.fileId
+        _localStorage.file = {
+          id: this.pictureId,
+          name: this.pictureInfo.name
+        }
         // 本地暂时写死IP和Port
-        this.currentIndex = index
-        this.localPath = res.data.path
+        // this.currentIndex = index
+        const tempUrl = res.data.data.file_paths.enhancement_url ? res.data.data.file_paths.enhancement_url : res.data.data.file_paths.file_url
         if (window.location.hostname === 'localhost') {
           // const api = process.env.VUE_APP_API_ANNOTATION
-          const api = 'http://10.50.120.3:8081'
-          res.data.path = `${api}${res.data.path}`
+          const api = 'http://10.70.12.11:8081'
+          res.data.data.path = `${api}${tempUrl}`
         } else {
-          res.data.path = `${window.location.origin}${res.data.path}`
+          res.data.data.path = `${this.origin}${tempUrl}`
         }
-        this.imgData = res.data
-        this.imgUrl = res.data.path
-        if (JSON.stringify(res.data.property) !== '{}') {
-          const imageWidth = res.data.property.image_width
-          const imageHeight = res.data.property.image_height
-          this.transformImgSize(imageWidth, imageHeight)
-        }
-        // 把用户之前画的点重新标在图上
-        this.getPicAnnotation()
+        // this.imgData = res.data.data
+        this.imgUrl = res.data.data.path
+        // console.log(this.imgUrl)
+
+        await this.getTag()
+        // canvas初始化
+        this.initCanvas()
       }).finally(() => {
-        this.canvasLoading = false
+        // this.canvasLoading = false
       })
     },
     // 获取图片标注
     getPicAnnotation() {
-      this.tagsLoading = true
-      getPicAnnotation(this.space.id, this.annotationId, this.pictureId).then((res) => {
-        res.data.picture_tags.forEach((tagItem) => {
-          tagItem.expend = false
-          if (tagItem.tag_info && JSON.stringify(tagItem.tag_info) !== '{}') {
-            // 标注适应
-            tagItem.tag_info.shapes.forEach((shapeItem) => {
-              shapeItem.points.forEach((pointItem) => {
-                // pointItem[0] = Math.round( pointItem[0]/this.scale);
-                // pointItem[1] = Math.round( pointItem[1]/this.scale);
-                pointItem[0] = Number((pointItem[0] / this.scale).toFixed(2))
-                pointItem[1] = Number((pointItem[1] / this.scale).toFixed(2))
-              })
-            })
-          } else {
-            tagItem.tag_info = {
-              shapes: []
-            }
-          }
+      this.annotationLabelList.forEach((tagItem) => {
+        tagItem.annotation_info.shapes.forEach((shapeItem) => {
+          shapeItem.points.forEach((pointItem) => {
+            pointItem[0] = Number((pointItem[0] / this.scale).toFixed(2))
+            pointItem[1] = Number((pointItem[1] / this.scale).toFixed(2))
+          })
         })
-
-        this.annotationLabelList = res.data.picture_tags
-        this.annotationLabelListShow = res.data.picture_tags
-
-        this.initCanvas()
-      }).finally(() => {
-        this.tagsLoading = false
       })
+      // console.log(this.pictureInfo.label_info, 88)
+      // const temp = []
+      // for (const i in this.pictureInfo.label_info) {
+      //   const tagItem = this.pictureInfo.label_info[i]
+      //   // tagItem.expend = false
+      //   // if (tagItem.annotation_info && JSON.stringify(tagItem.annotation_info) !== '{}') {
+      //   // 标注适应
+      //   tagItem.annotation_info.shapes.forEach((shapeItem) => {
+      //     shapeItem.points.forEach((pointItem) => {
+      //       pointItem[0] = Number((pointItem[0] / this.scale).toFixed(2))
+      //       pointItem[1] = Number((pointItem[1] / this.scale).toFixed(2))
+      //     })
+      //   })
+      //   temp.push(tagItem)
+      // }
+
+      // this.annotationLabelList.forEach((item) => {
+      //   if (item.name === tagItem.name) {
+      //     Object.assign(item, {
+      //       expend: false,
+      //       annotation_file_id: tagItem.annotation_file_id,
+      //       id: tagItem.id,
+      //       name: tagItem.name,
+      //       annotation_info: tagItem.annotation_info,
+      //       annotation_task_id: tagItem.annotation_task_id
+      //     })
+      //     if (this.noSign) {
+      //       this.labelChecked = item
+      //       this.annotationChecked = item
+      //     }
+      //   }
+      //   // }
+      // })
+      // this.labelList = temp
+      // console.log(temp, 99)
+      // }
+      // 绘制
+      this.drawImg()
     },
     startAnnotation() {
       this.points = []
       this.scale = 1
 
-      this.getImgInfo(this.currentIndex)
+      this.getImgInfo()
     },
     // 上一页
     previousImg() {
       // 为了更新进度
-      getInfo(this.space.id, this.annotationId).then((res) => {
-        this.annotationInfo = res.data
-        this.collectPicList = res.data.collected_image_list || []
-
-        if (this.collectStatus && this.collectPicList.length > 0) {
-          if (this.currentIndex === this.collectPicList[0]) {
-            this.collectStatus = false
-            this.currentIndex = Number(this.currentIndex) - 1
-          } else {
-            this.currentIndex = this.collectPicList[this.collectPicList.indexOf(`${this.currentIndex}`) - 1]
-          }
-        } else {
-          this.collectStatus = false
-          this.currentIndex = Number(this.imgData.index) - 1
-        }
-        // 边界判断
-        if (this.currentIndex < 1) {
-          this.currentIndex = 1
-          this.$message({
-            showClose: true,
-            message: '当前是第一张',
-            type: 'warning'
-          })
-        }
-        // 获取图片详情
-        this.getImgInfo(this.currentIndex)
-      })
+      // getInfo(this.spaceId, this.annotationId).then((res) => {
+      //   this.annotationInfo = res.data.data
+      this.currentIndex -= 1
+      // 边界判断
+      if (this.currentIndex < 1) {
+        this.currentIndex = 1
+        this.$message({
+          showClose: true,
+          message: '当前是第一张',
+          type: 'warning'
+        })
+      } else {
+        this.annotationChecked = {}
+        this.labelChecked = ''
+      }
+      // 获取图片详情
+      this.getImgInfo(this.currentIndex)
+      // })
     },
     // 下一张
     nextImg(isInit) {
       // 为了更新进度
-      getInfo(this.space.id, this.annotationId).then((res) => {
-        this.annotationInfo = res.data
-        this.collectPicList = res.data.collected_image_list || []
-        this.averageAccuracy = Number(res.data.average_accuracy * 100).toFixed(2)
-        if (this.collectStatus && this.collectPicList.length > 0) {
-          if (isInit === 'init') {
-            // eslint-disable-next-line
-            this.currentIndex = this.collectPicList[0];
-          } else if (this.currentIndex === this.collectPicList[this.collectPicList.length - 1]) {
-            this.currentIndex = Number(this.currentIndex) + 1
-          } else {
-            this.currentIndex = this.collectPicList[this.collectPicList.indexOf(this.currentIndex) + 1]
-          }
-        } else {
-          this.collectStatus = false
-          this.currentIndex = Number(this.imgData.index) + 1
-        }
-        // 边界判断
-        if (this.currentIndex > Number(this.annotationInfo.total)) {
-          this.currentIndex = Number(this.imgData.index)
-          this.$message({
-            showClose: true,
-            message: '当前是最后一张',
-            type: 'warning'
-          })
-        }
-        // 获取图片详情
-        this.getImgInfo(this.currentIndex)
-      })
+      // getInfo(this.spaceId, this.annotationId).then((res) => {
+      //   this.annotationInfo = res.data.data
+
+      this.currentIndex = Number(this.currentIndex) + 1
+      // 边界判断
+      if (this.currentIndex > Number(this.total)) {
+        this.currentIndex = Number(this.total)
+        this.$message({
+          showClose: true,
+          message: '当前是最后一张',
+          type: 'warning'
+        })
+      } else {
+        this.annotationChecked = {}
+        this.labelChecked = ''
+      }
+      // 获取图片详情
+      this.getImgInfo(this.currentIndex)
+      // })
     },
     saveImgInfo() {
       console.log('annotationLabelList', this.annotationLabelList)
       const annotationLabelListTemp = JSON.parse(JSON.stringify(this.annotationLabelList))
-      const havePoints = annotationLabelListTemp.filter(item => item.tag_info.shapes.length > 0)
+      const havePoints = this.noSign ? annotationLabelListTemp.filter(item => item.name === this.labelChecked.name) : annotationLabelListTemp.filter(item => item.annotation_info.shapes.length > 0)
       console.log('havePoints', havePoints)
       const imgInfo = {
-        annotation_info: [],
-        annotation_task_id: this.annotationId,
+        label_info: [],
+        annotation_file_id: this.fileId,
+        // annotation_task_id: this.annotationId,
         collected: 'False',
         marked: 'True',
-        property: {},
-        annotation_picture_id: this.pictureId
+        property: {}
+        // annotation_picture_id: this.pictureId
       }
       const annotation_info = []
       havePoints.forEach((item) => {
@@ -800,46 +946,70 @@ export default {
           imgInfo.property = item.property
         }
         // 坐标点放大缩小回复
-        item.tag_info.shapes.forEach((shapeItem) => {
+        item.annotation_info.shapes.forEach((shapeItem) => {
           shapeItem.points.forEach((pointItem) => {
             pointItem[0] = Math.round(pointItem[0] * this.scale)
             pointItem[1] = Math.round(pointItem[1] * this.scale)
           })
         })
         const shapeItem = {
-          tag_info: {
-            shapes: item.tag_info.shapes
+          annotation_info: {
+            shapes: item.annotation_info.shapes
           },
           name: item.name,
-          tag_id: item.id || ''
+          label_id: item.id || ''
         }
         annotation_info.push(shapeItem)
       })
-      imgInfo.annotation_info = annotation_info
+      imgInfo.label_info = annotation_info
       console.log('imgInfo', imgInfo)
-      saveImgInfo(this.space.id, imgInfo).then(() => {
+      saveImgInfo(this.spaceId, this.pictureInfo.annotation_task_id, imgInfo).then(() => {
         console.log('save finish !', new Date().getTime())
       })
     },
     // 上一步or下一步
     async checkHandler(status) {
+      this.componentsType === 'text_detect' && this.resetInputDialog()
       this.searchTag('')
-      if (this.isEdit) {
-        await this.saveImgInfo()
+      if (this.isEdit || this.noSign) {
+        // 非管理者or协作者不走保存接口
+        // if (this.isCanOperate) {
+        //   await this.saveImgInfo()
+        // }
+        this.annotationLabelList = []
         status === 'up' ? this.previousImg() : this.nextImg('init')
       } else {
+        this.annotationLabelList = []
         status === 'up' ? this.previousImg() : this.nextImg()
+      }
+    },
+    async saveSign() {
+      if (this.isCanOperate) {
+        await this.saveImgInfo()
+        this.$message({
+          showClose: true,
+          message: '保存成功',
+          type: 'success'
+        })
+        this.annotationLabelList = []
+        this.getImgInfo()
       }
     },
 
     // 删除某个标记点
-    deletePoint(index, item) {
+    deletePoint(index, item, name) {
       item.splice(index, 1)
       this.isEdit = true
       this.drawImg()
+      // 文本检测，如果标签下没有标记，则删除该标签
+      if (this.componentsType === 'text_detect' && item.length === 0) {
+        const index = this.annotationLabelList.findIndex(item => item.name === name)
+        this.annotationLabelList.splice(index, 1)
+      }
     },
     // 过滤跳转数据
     replaceSkipNumber(e) {
+      this.componentsType === 'text_detect' && this.resetInputDialog()
       this.skipNumber = this.skipNumber.replace(/[^\d]/g, '')
       if (e.code === 'Enter') {
         this.skipPageNumber()
@@ -847,8 +1017,8 @@ export default {
     },
     // 跳转到xx页
     skipPageNumber() {
-      this.collectStatus = false
-      if (Number(this.skipNumber) > 0 && Number(this.skipNumber) <= Number(this.annotationInfo.total)) {
+      this.annotationLabelList = []
+      if (Number(this.skipNumber) > 0 && Number(this.skipNumber) <= Number(this.total)) {
         this.getImgInfo(this.skipNumber)
       } else {
         this.$message({
@@ -860,6 +1030,11 @@ export default {
     },
     // 用户点击「多边形」这个多选框后,弹出提示框避免用户错误操作
     jumpHint() {
+      // 更换时清除未确认的标签
+      if (this.componentsType === 'text_detect') {
+        this.drawImg()
+        this.isShowInputDialog = false
+      }
       if (this.isPolygon === 'polygon') {
         this.$message({
           showClose: true,
@@ -867,164 +1042,31 @@ export default {
           type: 'info'
         })
       }
+    },
+    // 确认标注
+    confirmAnnotxt() {
+      this.$refs.inputForm.validate((valid) => {
+        if (!valid) {
+          return
+        }
+        if (this.isPolygon === 'rectangle') {
+          this.recordData(this.inputForm.textName)
+        } else {
+          this.recordPolygonData(this.inputForm.textName)
+        }
+        this.resetInputDialog()
+      })
+    },
+    // 文本检测关闭输入弹窗
+    resetInputDialog() {
+      this.isShowInputDialog = false
+      this.inputForm.textName = ''
+      this.drawImg()
     }
   }
 }
 </script>
 <style lang="scss" scoped>
-.manual-annotation-detail {
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-  .detail-container {
-    display: flex;
-    background-color: #fff;
-    .annotation-content {
-      // width: 880px;
-      padding: 20px 0px 0 0;
-      border-right: 1px solid #e4e7ed;
-      box-sizing: border-box;
-      .annotation-check-box {
-        display: flex;
-        align-items: center;
-        margin: 0 20px 10px 0px;
-        .annotation-operate {
-          display: flex;
-          justify-content: center;
-          align-items: center;
-          transform: translateX(10%);
-          width: calc(100% - 190px);
-        }
-        .oper-btn {
-          width: 190px;
-          text-align: right;
-        }
-        .annotation-operate-number {
-          margin: 0px 5px 0 10px;
-          font-size: 14px;
-        }
-        .annotation-operate-skip {
-          margin: 0px 10px 0 0;
-        }
-        .input-skip {
-          width: 35px;
-        }
-      }
-
-      .annotation-canvas-container {
-        width: 100%;
-        height: 100%;
-      }
-      .annotation-canvas {
-        // width: 880px;
-        // height: 600px;
-        // line-height: 600px;
-        // text-align: center;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        background-color: #3c3838;
-        position: relative;
-        // float: left;
-        canvas {
-          // transform: translateY(50%);
-          // margin-top: -50%;
-        }
-      }
-    }
-    .annotation-label {
-      // width: calc(100% - 880px);
-    }
-    .annotation-title {
-      padding: 0 20px 10px 20px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      border-bottom: 1px solid #e4e7ed;
-    }
-    .content-tags-search {
-      padding: 10px 20px 20px 20px;
-    }
-    .label-list-container {
-      height: calc(100vh - 265px);
-      overflow: hidden;
-      padding-top: 15px;
-      .list-container-scroll {
-        height: 100%;
-        overflow: scroll;
-      }
-    }
-    // 手风琴
-    .label-list-item {
-      width: calc(100% -2px);
-      border: 1px solid #e4e7ed;
-      border-radius: 3px;
-      margin-bottom: 5px;
-      .list-item-top {
-        height: 36px;
-        display: flex;
-        padding: 0 5px;
-        align-items: center;
-        justify-content: space-between;
-        .label-name {
-          display: flex;
-          align-items: center;
-          margin-right: 5px;
-          font-size: 14px;
-          width: calc(100% - 80px);
-          /deep/ .el-radio__label {
-            display: none;
-          }
-          .label-tag-name {
-            width: calc(100% - 10px);
-            margin-left: 10px;
-            color: #606266;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-          }
-        }
-        .label-checked {
-          margin-right: 5px;
-        }
-        .label-expend {
-          width: 70px;
-          font-size: 13px;
-          user-select: none;
-          color: #656a72;
-          cursor: pointer;
-        }
-      }
-      .label-annotation-content {
-        padding: 15px;
-        .annotation-content-list {
-          margin-top: 10px;
-          font-size: 14px;
-          line-height: 26px;
-          color: #272727;
-          overflow: hidden;
-          .item {
-            width: 100%;
-            padding: 0;
-            box-sizing: border-box;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-            overflow: hidden;
-          }
-          .item:hover {
-            background-color: #eff4ff;
-          }
-          .del {
-            display: inline-block;
-            width: 16px;
-            color: #ef4646;
-            text-align: center;
-            cursor: pointer;
-          }
-        }
-      }
-    }
-  }
-}
+@import './index.scss';
 </style>
 

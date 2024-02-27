@@ -1,29 +1,28 @@
-FROM node:13 as dist
+FROM daocloud.io/library/node:13 as dist
 
 WORKDIR /app
 
-ARG NPM_REGISTRY
-
 ADD package.json .
-
-RUN npm install --registry=${NPM_REGISTRY}
+RUN npm config set disturl https://npmmirror.com/dist --global
+RUN npm config set sass_binary_site https://npmmirror.com/mirrors/node-sass/
+RUN npm config set phantomjs_cdnurl http://npmmirror.com/mirrors/phantomjs
+RUN npm config set ELECTRON_MIRROR http://npmmirror.com/mirrors/electron/
+RUN npm config set registry https://registry.npmmirror.com/
+RUN npm install
 
 ADD . .
 
 RUN npm run build:prod
 
-FROM nginx:1.13.12-alpine
-
-RUN echo "#!/bin/sh" > /entrypoint.sh && \
-    echo "export DNS=\$(grep nameserver /etc/resolv.conf | awk 'NR<2 {print \$2}')" >> /entrypoint.sh && \
-    echo 'sed -i "s/172.31.0.10/$DNS/g" /etc/nginx/nginx.conf' >> /entrypoint.sh && \
-    echo 'sed -i "s#proxy_pass __API_SERVICE__;#proxy_pass http://$BACKEND;#;" /etc/nginx/nginx.conf' >> /entrypoint.sh && \
-    echo 'nginx -g "daemon off;"' >> /entrypoint.sh && \
-    chmod +x /entrypoint.sh
+FROM daocloud.io/library/nginx:1.13
 
 COPY nginx.conf /etc/nginx/nginx.conf
 COPY --from=dist /app/dist /usr/share/nginx/html
 
 EXPOSE 80
 
-CMD ["/entrypoint.sh"]
+COPY do.sh /
+RUN chmod +x do.sh
+ENV BACKEND=''
+
+ENTRYPOINT ["/do.sh"]

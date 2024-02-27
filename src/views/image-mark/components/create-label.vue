@@ -3,53 +3,23 @@
  * @Version: 2.0
  * @Autor: liuhongbin
  * @Date: 2021-11-15 16:16:34
- * @LastEditors: liuhongbin
- * @LastEditTime: 2022-01-06 15:45:31
+ * @LastEditors: liyumeng
+ * @LastEditTime: 2022-01-27 16:54:09
 -->
 <template>
-  <el-dialog
-    title="新建标签"
-    width="500px"
-    :visible="dialogVisible"
-    @close="close"
-    @create="submitForm"
-  >
-    <el-form
-      ref="form"
-      :model="form"
-      :rules="rules"
-      label-width="70px"
-    >
-      <el-form-item
-        label="标签名:"
-        prop="labelname"
-      >
-        <el-input
-          v-model="form.labelname"
-          size="medium"
-          placeholder="请输入标签名"
-          @keydown="keydown"
-        >
+  <el-dialog title="新建标签" width="500px" :close-on-click-modal="false" :visible="dialogVisible" @close="close" @create="submitForm">
+    <el-form ref="form" :model="form" :rules="rules" label-width="100px" @submit.native.prevent>
+      <el-form-item label="标签名称" prop="labelname">
+        <el-input v-model="form.labelname" size="medium" maxlength="45" placeholder="请输入标签名称" @keydown="keydown">
         </el-input>
       </el-form-item>
     </el-form>
     <!-- footer -->
-    <span
-      slot="footer"
-      class="dialog-footer"
-    >
-      <el-button
-        size="mini"
-        @click="close"
-      >
+    <span slot="footer" class="dialog-footer">
+      <el-button size="mini" @click="close">
         取 消
       </el-button>
-      <el-button
-        size="mini"
-        type="primary"
-        :loading="subLoading"
-        @click="submitForm"
-      >
+      <el-button size="mini" type="primary" :loading="subLoading" @click="submitForm">
         确 定
       </el-button>
     </span>
@@ -59,7 +29,7 @@
 <script>
 // import { get } from 'vuex-pathify';
 import { createTag } from '@/api/image.service'
-
+import { _localStorage } from '@/plugins/storage'
 export default {
   name: 'CreateLabel',
   props: {
@@ -68,17 +38,24 @@ export default {
   },
   data() {
     return {
-      form: {},
+      form: {
+        labelname: ''
+      },
       dialogVisible: false,
       subLoading: false,
       rules: {
         labelname: [
-          { required: true, message: '请输入标签名', trigger: 'blur' }
+          { required: true, message: '请输入标签名称', trigger: 'blur' },
+          {
+            pattern: /^[\u4e00-\u9fa5_a-zA-Z0-9.-]+$/,
+            message: '名称只能由中英文(可大小写)、数字、. _ - 组成'
+          }
         ]
       },
-      space: {
-        id: 'aa1ef62b-ac37-426d-9050-afd945bbeafc'
-      }
+      spaceId: _localStorage.space_id
+      // space: {
+      //   id: 'aa1ef62b-ac37-426d-9050-afd945bbeafc'
+      // }
     }
   },
   computed: {
@@ -100,10 +77,9 @@ export default {
       this.$refs.form.validate((valid) => {
         if (valid) {
           const params = {
-            name: this.form.labelname,
-            annotation_task_id: this.annotationId,
-            annotation_picture_id: '',
-            tag_info: {}
+            name: this.form.labelname
+            // annotation_picture_id: '',
+            // tag_info: {}
           }
           this.createLabel(params)
         }
@@ -112,7 +88,14 @@ export default {
     },
     createLabel(params) {
       this.subLoading = true
-      createTag(this.space.id, params).then(() => {
+
+      const annotation_task_id = this.annotationId
+      createTag(this.spaceId, annotation_task_id, params).then(() => {
+        this.$message({
+          showClose: true,
+          message: '添加成功！',
+          type: 'success'
+        })
         this.$emit('toGetTaskTagsList')
         this.close()
       }).finally(() => {

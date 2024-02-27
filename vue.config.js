@@ -51,7 +51,7 @@ module.exports = {
    */
   publicPath: '/',
   outputDir: 'dist',
-  assetsDir: 'femc',
+  assetsDir: 'markRes',
   parallel: false,
   lintOnSave: process.env.NODE_ENV === 'development',
   productionSourceMap: false,
@@ -70,7 +70,7 @@ module.exports = {
     },
     proxy: {
       '/v1': {
-        target: 'http://10.50.120.3:8081', // 开发环境
+        target: 'http://10.50.120.5:38449', // 开发环境
         changeOrigin: true
       }
     }
