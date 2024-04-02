@@ -3,8 +3,8 @@
  * @Version: 2.0
  * @Autor: liuhongbin
  * @Date: 2021-09-26 14:43:00
- * @LastEditors: liuhongbin
- * @LastEditTime: 2022-01-06 15:08:46
+ * @LastEditors: lym
+ * @LastEditTime: 2024-04-02 14:15:41
  */
 import Vue from 'vue'
 import Router from 'vue-router'
@@ -61,7 +61,7 @@ export const asyncRoutes = [
 ]
 
 const createRouter = name => new Router({
-  base: window.__POWERED_BY_QIANKUN__ ? '/' + name : '/',
+  base: window.__POWERED_BY_QIANKUN__ ? '/' + name : '/microservice/complat/',
   //   mode: 'history', // require service support
   scrollBehavior: () => ({ y: 0 }),
   mode: 'history',
