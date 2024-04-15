@@ -3,8 +3,8 @@
  * @Version: 2.0
  * @Autor: mayako
  * @Date: 2021-01-15 15:54:00
- * @LastEditors: liuhongbin
- * @LastEditTime: 2022-01-11 16:56:32
+ * @LastEditors: lym
+ * @LastEditTime: 2024-04-15 16:25:15
  */
 import axios from 'axios'
 import { Message } from 'dao-ui-p'
@@ -45,7 +45,7 @@ function responseCode(data, code, message, config) {
 }
 
 const service = axios.create({
-  baseURL: window.__POWERED_BY_QIANKUN__ ? window.__INJECTED_PUBLIC_PATH_BY_QIANKUN__ : process.env.VUE_APP_BASE_API,
+  baseURL: process.env.VUE_APP_BASE_API,
   timeout: 20000 // request timeout
 })
 
