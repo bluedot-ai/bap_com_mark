@@ -3,8 +3,8 @@
  * @Version: 2.0
  * @Autor: mayako
  * @Date: 2019-08-19 16:19:01
- * @LastEditors: liuhongbin
- * @LastEditTime: 2022-02-17 15:44:16
+ * @LastEditors: lym
+ * @LastEditTime: 2024-06-06 14:43:23
  */
 import Vue from 'vue'
 import 'normalize.css/normalize.css' // a modern alternative to CSS resets
@@ -16,7 +16,7 @@ import '@/assets/font/iconfont.css' // 自定义图标
 import App from './App'
 import store from './store'
 import router from './router'
-import Plugins, { i18n } from '@/plugins'
+import Plugins from '@/plugins'
 import '@/assets/svg-icons/index' // icon
 // import './permission' // permission control
 import './utils/error-log' // error log
@@ -31,6 +31,10 @@ import onlyNumber from '@/directive/el-input'
 import Directives from '@/directive/permission/index'
 import { _typeof } from './utils'
 import '@/assets/font/iconfont.css' // iconfont
+import VueI18n from 'vue-i18n'
+import i18nEN from '@/i18n-lang/en'
+import i18nCN from '@/i18n-lang/zh-CN'
+const language = localStorage.getItem('language')
 
 /**
  * If you don't want to use mock-server
@@ -73,7 +77,21 @@ export async function mount(props) {
   Vue.use(onlyNumber)
   Vue.use(formConfig)
   Vue.use(Plugins)
+  Vue.use(VueI18n)
   Vue.use(Directives)
+
+  // 支持的语言类型常量
+  const LANG = {
+    EN: 'en-US',
+    ZH: 'zh-CN'
+  }
+  const i18n = new VueI18n({
+    locale: language || LANG.ZH,
+    messages: {
+      [LANG.EN]: i18nEN,
+      [LANG.ZH]: i18nCN
+    }
+  })
   // 全局类型判断
   Vue.prototype._typeof = _typeof
   Vue.prototype.qiankun = window.__POWERED_BY_QIANKUN__
