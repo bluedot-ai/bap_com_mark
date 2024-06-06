@@ -3,13 +3,13 @@
  * @Version: 2.0
  * @Autor: mayako
  * @Date: 2020-02-03 11:43:35
- * @LastEditors: mayako
- * @LastEditTime: 2021-01-27 17:17:07
+ * @LastEditors: lym
+ * @LastEditTime: 2024-06-06 14:43:49
  */
 import Vue from 'vue'
 import VueI18n from 'vue-i18n'
 import localeD from 'dao-ui-p/lib/locale'
-import i18nEN from '@/i18n-lang/en-US'
+import i18nEN from '@/i18n-lang/en'
 import i18nCN from '@/i18n-lang//zh-CN'
 import { parseQueryParams } from '@/utils/index'
 import { _localStorage } from '../storage'
