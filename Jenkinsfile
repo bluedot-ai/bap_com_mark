@@ -35,7 +35,7 @@ sh '''
           sh 'mkdir -p /root/.kube && cp ${KUBECONFIG} /root/.kube/config'
           echo "更新应用"
           sh '''
-        ns=dap-web
+        ns=dap-system
         image_name="10.70.12.140:31749/dap-test/dap-com-mark"
 kubectl -n ${ns} set image deployment/dap-com-mark dap-com-mark=${image_name}:${BUILD_ID} --insecure-skip-tls-verify && kubectl -n ${ns} rollout status deployment/dap-com-mark --insecure-skip-tls-verify 
            '''
