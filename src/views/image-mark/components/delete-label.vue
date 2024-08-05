@@ -3,8 +3,8 @@
  * @Version: 2.0
  * @Autor: liuhongbin
  * @Date: 2021-11-17 10:25:44
- * @LastEditors: liyumeng
- * @LastEditTime: 2022-01-27 15:22:06
+ * @LastEditors: lym
+ * @LastEditTime: 2024-07-05 11:17:58
 -->
 <template>
   <el-dialog title="删除标签" width="400px" :visible="dialogVisible" @close="close" @create="deleteLabel">
@@ -54,6 +54,7 @@ export default {
       console.log(this.tagsList)
     },
     close() {
+      this.$refs.multipleTable.clearSelection()
       this.multipleSelection = []
       this.dialogVisible = false
     },

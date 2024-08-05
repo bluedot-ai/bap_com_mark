@@ -1,4 +1,4 @@
-FROM daocloud.io/library/node:13 as dist
+FROM m.daocloud.io/docker.io/library/node:13 as dist
 
 WORKDIR /app
 
@@ -14,7 +14,7 @@ ADD . .
 
 RUN npm run build:prod
 
-FROM daocloud.io/library/nginx:1.13
+FROM m.daocloud.io/docker.io/library/nginx:1.13
 
 COPY nginx.conf /etc/nginx/nginx.conf
 COPY --from=dist /app/dist /usr/share/nginx/html
