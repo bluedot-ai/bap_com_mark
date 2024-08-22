@@ -3,24 +3,24 @@
  * @Version: 2.0
  * @Autor: liuhongbin
  * @Date: 2021-11-15 16:16:34
- * @LastEditors: liyumeng
- * @LastEditTime: 2022-01-27 16:54:09
+ * @LastEditors: lym
+ * @LastEditTime: 2024-08-22 17:24:13
 -->
 <template>
-  <el-dialog title="新建标签" width="500px" :close-on-click-modal="false" :visible="dialogVisible" @close="close" @create="submitForm">
+  <el-dialog :title="$t('common.addLabel')" width="500px" :close-on-click-modal="false" :visible="dialogVisible" @close="close" @create="submitForm">
     <el-form ref="form" :model="form" :rules="rules" label-width="100px" @submit.native.prevent>
-      <el-form-item label="标签名称" prop="labelname">
-        <el-input v-model="form.labelname" size="medium" maxlength="45" placeholder="请输入标签名称" @keydown="keydown">
+      <el-form-item :label="$t('common.labelName')" prop="labelname">
+        <el-input v-model="form.labelname" size="medium" maxlength="45" :placeholder="$t('common.labelTip')" @keydown="keydown">
         </el-input>
       </el-form-item>
     </el-form>
     <!-- footer -->
     <span slot="footer" class="dialog-footer">
       <el-button size="mini" @click="close">
-        取 消
+        {{ $t('common.cancel1') }}
       </el-button>
       <el-button size="mini" type="primary" :loading="subLoading" @click="submitForm">
-        确 定
+        {{ $t('common.confirm') }}
       </el-button>
     </span>
   </el-dialog>
@@ -43,15 +43,6 @@ export default {
       },
       dialogVisible: false,
       subLoading: false,
-      rules: {
-        labelname: [
-          { required: true, message: '请输入标签名称', trigger: 'blur' },
-          {
-            pattern: /^[\u4e00-\u9fa5_a-zA-Z0-9.-]+$/,
-            message: '名称只能由中英文(可大小写)、数字、. _ - 组成'
-          }
-        ]
-      },
       spaceId: _localStorage.space_id
       // space: {
       //   id: 'aa1ef62b-ac37-426d-9050-afd945bbeafc'
@@ -60,6 +51,21 @@ export default {
   },
   computed: {
     // ...get('space/*')
+    rules() {
+      return {
+        labelname: [
+          {
+            required: true,
+            message: this.$t('common.labelTip'),
+            trigger: 'blur'
+          },
+          {
+            pattern: /^[\u4e00-\u9fa5_a-zA-Z0-9.-]+$/,
+            message: this.$t('common.labelRule1')
+          }
+        ]
+      }
+    }
   },
   methods: {
     show() {
@@ -93,7 +99,7 @@ export default {
       createTag(this.spaceId, annotation_task_id, params).then(() => {
         this.$message({
           showClose: true,
-          message: '添加成功！',
+          message: this.$t('common.addSuccess'),
           type: 'success'
         })
         this.$emit('toGetTaskTagsList')

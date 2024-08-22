@@ -4,7 +4,7 @@
  * @Autor: mayako
  * @Date: 2019-08-19 16:19:01
  * @LastEditors: lym
- * @LastEditTime: 2024-06-06 14:43:23
+ * @LastEditTime: 2024-08-22 17:00:56
  */
 import Vue from 'vue'
 import 'normalize.css/normalize.css' // a modern alternative to CSS resets
@@ -91,6 +91,11 @@ export async function mount(props) {
       [LANG.EN]: i18nEN,
       [LANG.ZH]: i18nCN
     }
+  })
+  props.onGlobalStateChange((state, prev) => {
+    // state: 变更后的状态; prev 变更前的状态
+    console.log(state, prev, 'state')
+    i18n.locale = state.language
   })
   // 全局类型判断
   Vue.prototype._typeof = _typeof

@@ -4,24 +4,24 @@
  * @Autor: liuhongbin
  * @Date: 2021-11-17 10:25:44
  * @LastEditors: lym
- * @LastEditTime: 2024-07-05 11:17:58
+ * @LastEditTime: 2024-08-22 17:30:09
 -->
 <template>
-  <el-dialog title="删除标签" width="400px" :visible="dialogVisible" @close="close" @create="deleteLabel">
+  <el-dialog :title="$t('common.delLabel')" width="400px" :visible="dialogVisible" @close="close" @create="deleteLabel">
     <el-table ref="multipleTable" :data="tagsList" height="300px" border @selection-change="handleSelectionChange">
       <el-table-column type="selection" width="55">
       </el-table-column>
-      <el-table-column label="标签名">
+      <el-table-column :label="$t('common.labelName')">
         <template slot-scope="scope">{{ scope.row.name }}</template>
       </el-table-column>
     </el-table>
     <!-- footer -->
     <span slot="footer" class="dialog-footer">
       <el-button size="mini" @click="close">
-        取 消
+        {{ $t('common.cancel1') }}
       </el-button>
       <el-button size="mini" type="primary" @click="deleteLabel">
-        确 定
+        {{ $t('common.confirm') }}
       </el-button>
     </span>
   </el-dialog>
@@ -68,17 +68,17 @@ export default {
           labels: delArr.join(','),
           force: 'False'
         }
-        this.$confirm('是否确认删除标签？', '删除标签', {
-          confirmButtonText: '确定',
-          cancelButtonText: '取消',
+        this.$confirm(this.$t('common.isDeleteLabel'), this.$t('common.delLabel'), {
+          confirmButtonText: this.$t('common.confirm'),
+          cancelButtonText: this.$t('common.cancel1'),
           type: 'warning'
         }).then(() => {
           deleteTag(this.spaceId, this.annotationId, params).then((res) => {
             const msg = res.data.data.Warning
             if (msg) {
-              this.$confirm('此标签其他图片正在使用，是否继续删除？', '删除标签', {
-                confirmButtonText: '确定',
-                cancelButtonText: '取消',
+              this.$confirm(this.$t('common.isUsed'), this.$t('common.delLabel'), {
+                confirmButtonText: this.$t('common.confirm'),
+                cancelButtonText: this.$t('common.cancel1'),
                 type: 'warning'
               }).then(() => {
                 const paramsSub = {
@@ -88,7 +88,7 @@ export default {
                 deleteTag(this.spaceId, this.annotationId, paramsSub).then(() => {
                   this.$message({
                     showClose: true,
-                    message: '删除成功！',
+                    message: this.$t('common.delSuccess'),
                     type: 'success'
                   })
                   this.$emit('toGetTaskTagsList')
@@ -100,7 +100,7 @@ export default {
             } else {
               this.$message({
                 showClose: true,
-                message: '删除成功！',
+                message: this.$t('common.delSuccess'),
                 type: 'success'
               })
               this.$emit('toGetTaskTagsList')
@@ -113,7 +113,7 @@ export default {
       } else {
         this.$message({
           showClose: true,
-          message: '请选择需要删除的标签',
+          message: this.$t('common.checkLabel'),
           type: 'warning'
         })
       }

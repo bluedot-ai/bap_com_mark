@@ -3,8 +3,8 @@
  * @Version: 2.0
  * @Autor: liuhongbin
  * @Date: 2022-01-06 15:08:05
- * @LastEditors: liyumeng
- * @LastEditTime: 2022-05-16 14:52:20
+ * @LastEditors: lym
+ * @LastEditTime: 2024-08-22 17:19:59
 -->
 <template>
   <div class="manual-annotation-detail">
@@ -12,15 +12,15 @@
       <div class="annotation-content" :style="{'width': `${maxWidth}px`}">
         <div class="annotation-check-box">
           <div class="annotation-operate">
-            <el-button type="primary" size="mini" :disabled="canvasLoading" @click="checkHandler('up')">上一张</el-button>
+            <el-button type="primary" size="mini" :disabled="canvasLoading" @click="checkHandler('up')">{{ $t('common.prev') }}</el-button>
             <p class="annotation-operate-number">{{ currentIndex }} /&nbsp;{{ total }}</p>
-            <p class="annotation-operate-skip">跳转到&nbsp;&nbsp;<input v-model="skipNumber" class="input-skip" @keyup="replaceSkipNumber($event)">&nbsp;&nbsp;张</p>
-            <el-button type="primary" size="mini" :disabled="canvasLoading" @click="checkHandler('down')">下一张</el-button>
-            <el-button type="primary" size="mini" :disabled="canvasLoading" @click="saveSign">保存</el-button>
+            <p class="annotation-operate-skip">{{ $t('common.jump') }}&nbsp;&nbsp;<input v-model="skipNumber" class="input-skip" @keyup="replaceSkipNumber($event)">&nbsp;&nbsp;{{ $t('common.sheet') }}</p>
+            <el-button type="primary" size="mini" :disabled="canvasLoading" @click="checkHandler('down')">{{ $t('common.next') }}</el-button>
+            <el-button type="primary" size="mini" :disabled="canvasLoading" @click="saveSign">{{ $t('common.save') }}</el-button>
           </div>
           <el-radio-group v-model="isPolygon" class="oper-btn" @change="jumpHint">
-            <el-radio label="polygon" :disabled="!isCanOperate">多边形</el-radio>
-            <el-radio label="rectangle" :disabled="!isCanOperate">矩形</el-radio>
+            <el-radio label="polygon" :disabled="!isCanOperate">{{ $t('common.polygon') }}</el-radio>
+            <el-radio label="rectangle" :disabled="!isCanOperate">{{ $t('common.rect') }}</el-radio>
           </el-radio-group>
         </div>
         <div v-loading="canvasLoading" class="annotation-canvas-container" element-loading-background="rgba(0, 0, 0, 0.3)">
@@ -30,7 +30,7 @@
             <!-- 文本检测标签 -->
             <div v-if="isShowInputDialog" class="text-detect-container" :style="{'left': `${inputDialogLeft}px`,'top': `${inputDialogTop}px`}">
               <div class="text-detect-txt">
-                请输入框选文字
+                {{ $t('common.inputTip') }}
                 <i class="el-icon-close icon-close-item" @click="resetInputDialog"></i>
               </div>
               <el-form ref="inputForm" :model="inputForm" :rules="inputRules" label-width="110px" @submit.native.prevent>
@@ -44,15 +44,15 @@
       </div>
       <div class="annotation-label" :style="{width: `calc(100% - ${maxWidth}px)`}">
         <div class="annotation-title">
-          <p class="content-search-label">标签栏</p>
+          <p class="content-search-label">{{ $t('common.label') }}</p>
           <!-- 1.添加删除标签只有管理者可以进行操作 2. 文本检测不显示-->
           <div v-if="componentsType !== 'text_detect'" class="operate-btn">
-            <el-button v-permission="!isCanManage" type="primary" size="mini" @click="createLabel">添加标签</el-button>
-            <el-button v-permission="!isCanManage" type="danger" size="mini" @click="deleteLabel">删除标签</el-button>
+            <el-button v-permission="!isCanManage" type="primary" size="mini" @click="createLabel">{{ $t('common.addLabel') }}</el-button>
+            <el-button v-permission="!isCanManage" type="danger" size="mini" @click="deleteLabel">{{ $t('common.delLabel') }}</el-button>
           </div>
         </div>
         <div class="content-tags-search">
-          <el-input v-model="tagValue" placeholder="请输入标签名称" prefix-icon="el-icon-search" size="small" @input="searchTag"></el-input>
+          <el-input v-model="tagValue" :placeholder="$t('common.labelTip')" prefix-icon="el-icon-search" size="small" @input="searchTag"></el-input>
           <div v-loading="tagsLoading" class="label-list-container" :style="{'height': `${maxHeight}px`}">
             <div class="list-container-scroll">
               <div v-for="item in annotationLabelListShow" :key="item" class="label-list-item">
@@ -61,7 +61,7 @@
                     <el-radio v-if="componentsType !== 'text_detect'" v-model="labelChecked" :label="item" :disabled="!isCanOperate" @change="changeLabelSelected(item)"></el-radio>
                     <span class="label-tag-name">{{ item.name }}</span>
                   </p>
-                  <p v-if="!noSign" class="label-expend" @click="operateExpend(item)">标注记录&nbsp;<i :class="item.expend ? 'el-icon-arrow-down' : 'el-icon-arrow-right'"></i></p>
+                  <p v-if="!noSign" class="label-expend" @click="operateExpend(item)">{{ $t('common.labelRecord') }}&nbsp;<i :class="item.expend ? 'el-icon-arrow-down' : 'el-icon-arrow-right'"></i></p>
                 </div>
                 <div v-show="item.expend" class="label-annotation-content">
                   <ul v-if="item.annotation_info.shapes.length" class="annotation-content-list">
@@ -166,8 +166,12 @@ export default {
       },
       rules: {
         name: [
-          { required: true, message: '请填写数据集名称', trigger: 'blur' },
-          { pattern: /^[a-z0-9-]+$/, message: '名称只能由小写字母、数字和 - 组成' }
+          {
+            required: true,
+            message: this.$t('common.datasetTip'),
+            trigger: 'blur'
+          },
+          { pattern: /^[a-z0-9-]+$/, message: this.$t('common.datasetRule') }
         ]
       },
 
@@ -190,16 +194,22 @@ export default {
         textName: '' // 文本检测输入文字
       },
       inputDialogLeft: 0, // 文本检测弹窗left
-      inputDialogTop: 0, // 文本检测弹窗top
-      inputRules: {
-        textName: [
-          { required: true, message: '请输入框选文字', trigger: 'blur' }
-        ]
-      }
+      inputDialogTop: 0 // 文本检测弹窗top
       // isHaveDrawFinish: false , // 文本检测
     }
   },
   computed: {
+    inputRules() {
+      return {
+        textName: [
+          {
+            required: true,
+            message: this.$t('common.textRule'),
+            trigger: 'blur'
+          }
+        ]
+      }
+    },
     // 是否是协作任务的成员
     isTeam() {
       return this.annotationInfo.manager !== _localStorage.userName && this.annotationInfo.workers && this.annotationInfo.workers.some(i => i.username === _localStorage.userName)
@@ -410,7 +420,7 @@ export default {
         if (!this.labelChecked && this.componentsType !== 'text_detect') {
           this.$message({
             showClose: true,
-            message: '请先选择标签再进行标注！',
+            message: this.$t('common.labelRule'),
             type: 'error'
           })
           return
@@ -525,7 +535,7 @@ export default {
           } else {
             this.$message({
               showClose: true,
-              message: '标注的矩形长宽不能低于5px！',
+              message: this.$t('common.rectRule'),
               type: 'error'
             })
             this.drawImg()
@@ -810,7 +820,7 @@ export default {
         const tempUrl = res.data.data.file_paths.enhancement_url ? res.data.data.file_paths.enhancement_url : res.data.data.file_paths.file_url
         if (window.location.hostname === 'localhost') {
           // const api = process.env.VUE_APP_API_ANNOTATION
-          const api = 'http://10.70.12.11:8081'
+          const api = 'http://10.70.12.140:31153'
           res.data.data.path = `${api}${tempUrl}`
         } else {
           res.data.data.path = `${this.origin}${tempUrl}`
@@ -892,7 +902,7 @@ export default {
         this.currentIndex = 1
         this.$message({
           showClose: true,
-          message: '当前是第一张',
+          message: this.$t('common.isFistSheet'),
           type: 'warning'
         })
       } else {
@@ -915,7 +925,7 @@ export default {
         this.currentIndex = Number(this.total)
         this.$message({
           showClose: true,
-          message: '当前是最后一张',
+          message: this.$t('common.isLastSheet'),
           type: 'warning'
         })
       } else {
@@ -988,7 +998,7 @@ export default {
         await this.saveImgInfo()
         this.$message({
           showClose: true,
-          message: '保存成功',
+          message: this.$t('common.saveSuccess'),
           type: 'success'
         })
         this.annotationLabelList = []
@@ -1023,7 +1033,7 @@ export default {
       } else {
         this.$message({
           showClose: true,
-          message: '数字不应小于1或者大于照片总数',
+          message: this.$t('common.numRule'),
           type: 'warning'
         })
       }
@@ -1038,7 +1048,7 @@ export default {
       if (this.isPolygon === 'polygon') {
         this.$message({
           showClose: true,
-          message: '多边形的最后一个点和第一个点必须重合',
+          message: this.$t('common.polygonRule'),
           type: 'info'
         })
       }
