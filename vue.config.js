@@ -2,8 +2,6 @@
 
 const path = require('path')
 const defaultSettings = require('./src/settings.js')
-const setting = require('./settings.js')
-const AutoImport = require('babel-plugin-auto-import-externals')
 
 // const paas = 'http://10.31.50.1:31581'
 // const prd = 'http://paasconsole.qingdao.cosmoplat.com'
@@ -100,12 +98,7 @@ module.exports = {
       // 把子应用打包成 umd 库格式
 
       libraryTarget: 'umd'
-    },
-    plugins: [
-      new AutoImport({
-        setting: setting
-      })
-    ]
+    }
   },
   css: {
     // modules: true,
