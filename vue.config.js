@@ -97,7 +97,9 @@ module.exports = {
     output: {
       // 把子应用打包成 umd 库格式
 
-      libraryTarget: 'umd'
+      library: 'mark',
+      libraryTarget: 'umd',
+      jsonpFunction: 'webpackJsonp_mark'
     }
   },
   css: {
