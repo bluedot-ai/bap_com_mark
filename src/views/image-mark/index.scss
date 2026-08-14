@@ -143,6 +143,11 @@
           .item:hover {
             background-color: #eff4ff;
           }
+          .item.is-highlighted {
+            color: #0078d4;
+            background-color: #e6f4ff;
+            font-weight: 600;
+          }
           .del {
             display: inline-block;
             width: 16px;

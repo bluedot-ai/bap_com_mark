@@ -65,8 +65,8 @@
                 </div>
                 <div v-show="item.expend" class="label-annotation-content">
                   <ul v-if="item.annotation_info.shapes.length" class="annotation-content-list">
-                    <li v-for="(tagitem, index) in item.annotation_info.shapes" :key="index" class="item" :title="tagitem.points">
-                      <span v-if="isCanOperate" class="del" @click="deletePoint(index,item.annotation_info.shapes,item.name)">x</span>
+                    <li v-for="(tagitem, index) in item.annotation_info.shapes" :key="index" class="item" :class="{ 'is-highlighted': isShapeHighlighted(item, index) }" :title="tagitem.points" @click="highlightShape(item, index)">
+                      <span v-if="isCanOperate" class="del" @click.stop="deletePoint(index,item.annotation_info.shapes,item.name)">x</span>
                       {{ index+1 }}:&nbsp;&nbsp;{{ tagitem.points }}
                     </li>
                   </ul>
@@ -117,6 +117,7 @@ export default {
       realAnnotationLabelList: [], // 真-标签列表
       labelList: [], // ??
       annotationChecked: {},
+      highlightedShape: '',
       pictureId: '', // 正在操作的图片的id
       pictureInfo: {}, // 图片信息
       isEdit: false, // 图片是否修改
@@ -152,6 +153,9 @@ export default {
       drag: false, // 判断用户是否完成拖拽行为
       points: [], // 要传给后端的所有数据
       lineColor: 'rgb(255, 0, 0)', // 框的颜色,
+      labelColors: ['#f5222d', '#1890ff', '#52c41a', '#722ed1', '#fa8c16', '#13c2c2', '#eb2f96', '#a0d911'],
+      highlightColor: '#fadb14',
+      canvasImage: null,
       imgData: '',
       skipNumber: '', // 跳转数量
       projectInfoStatus: false,
@@ -322,6 +326,24 @@ export default {
     changeLabelSelected(item) {
       this.annotationChecked = item
     },
+    getLabelColor(item) {
+      const index = this.annotationLabelList.findIndex(label => label.name === item.name)
+      return this.labelColors[(index < 0 ? 0 : index) % this.labelColors.length]
+    },
+    getActiveLabelColor() {
+      return this.annotationChecked.name ? this.getLabelColor(this.annotationChecked) : this.lineColor
+    },
+    getShapeKey(item, index) {
+      return `${item.name}:${index}`
+    },
+    highlightShape(item, index) {
+      this.highlightedShape = this.getShapeKey(item, index)
+      this.annotationChecked = item
+      this.$nextTick(() => this.drawImg())
+    },
+    isShapeHighlighted(item, index) {
+      return this.highlightedShape === this.getShapeKey(item, index)
+    },
     operateExpend(item) {
       item.expend = !item.expend
     },
@@ -401,7 +423,7 @@ export default {
         this.transformImgSize(this.imgWidth, this.imgHeight)
         canvas.width = this.imgWidth / this.scale
         canvas.height = this.imgHeight / this.scale
-        c.drawImage(img, 0, 0, canvas.width, canvas.height)
+        this.canvasImage = img
         // 获取标注
         this.getPicAnnotation()
         this.canvasLoading = false
@@ -473,7 +495,7 @@ export default {
                 item[1] > polygonMaxY ? polygonMaxY = item[1] : null
               })
               // 多边形绘制结束显示标签
-              c.fillStyle = 'red'
+              c.fillStyle = this.getActiveLabelColor()
               c.font = '14px sans-serif'
               c.fillText(this.annotationChecked.name, polygonMinX, polygonMinY + (polygonMaxY - polygonMinY) / 2)
             }
@@ -489,8 +511,8 @@ export default {
             this.originY = event.offsetY
           }
 
-          this.drawCircle(this.startPointX, this.startPointY, 2)
-          this.drawLine(this.startPointX, this.startPointY, this.endPointX, this.endPointY)
+          this.drawCircle(this.startPointX, this.startPointY, 2, this.getActiveLabelColor())
+          this.drawLine(this.startPointX, this.startPointY, this.endPointX, this.endPointY, this.getActiveLabelColor())
         }
       }
 
@@ -580,15 +602,16 @@ export default {
     // 画框
     drawRect(x, y, width, height) {
       var c = document.getElementById('canvas').getContext('2d')
-      c.strokeStyle = this.lineColor
+      c.strokeStyle = this.getActiveLabelColor()
       c.strokeRect(x, y, width, height)
     },
 
     // 画线 (目前用于“多边形画框功能中，连接两个点”这个功能)
-    drawLine(startX, startY, endX, endY) {
+    drawLine(startX, startY, endX, endY, color = this.lineColor, lineWidth = 1) {
       var c = document.getElementById('canvas').getContext('2d')
       c.beginPath()
-      c.strokeStyle = 'red'
+      c.strokeStyle = color
+      c.lineWidth = lineWidth
       c.moveTo(startX, startY)
       c.lineTo(endX, endY)
       c.stroke()
@@ -596,12 +619,12 @@ export default {
     },
 
     // 画圆 （目前用于“多边形画框功能中，点击后出现一个点”这个功能）
-    drawCircle(x, y, r) {
+    drawCircle(x, y, r, color = this.lineColor) {
       var c = document.getElementById('canvas').getContext('2d')
       c.beginPath()
-      c.strokeStyle = 'red'
+      c.strokeStyle = color
       c.arc(x, y, r, 0, 2 * Math.PI)
-      c.fillStyle = 'red'
+      c.fillStyle = color
       c.fill()
       c.closePath()
     },
@@ -609,15 +632,22 @@ export default {
     drawImg() {
       var canvas = document.getElementById('canvas')
       var c = canvas.getContext('2d')
-      // 声明一个img对象
-      var img = new Image()
-      img.src = this.imgUrl
-      c.drawImage(img, 0, 0, img.width / this.scale, img.height / this.scale)
+      if (!this.canvasImage || !this.canvasImage.complete) return
+      c.clearRect(0, 0, canvas.width, canvas.height)
+      c.drawImage(this.canvasImage, 0, 0, canvas.width, canvas.height)
 
-      // console.log('annotationLabelList', this.annotationLabelList)
+      const shapes = []
       this.annotationLabelList.forEach((annotationItem) => {
+        annotationItem.annotation_info.shapes.forEach((shapeItem, index) => {
+          shapes.push({ annotationItem, shapeItem, index })
+        })
+      })
+      shapes.sort((a, b) => Number(this.isShapeHighlighted(a.annotationItem, a.index)) - Number(this.isShapeHighlighted(b.annotationItem, b.index)))
+      shapes.forEach(({ annotationItem, shapeItem, index }) => {
+        const highlighted = this.isShapeHighlighted(annotationItem, index)
+        const color = highlighted ? this.highlightColor : this.getLabelColor(annotationItem)
+        const lineWidth = highlighted ? 4 : 1
         // 绘制
-        annotationItem.annotation_info.shapes.forEach((shapeItem) => {
           let previousPointX = 0
           let previousPointY = 0
           const firstPointX = shapeItem.points[0][0]
@@ -628,12 +658,12 @@ export default {
           let polygonMinY = 99999999
           let polygonMaxY = 0
           shapeItem.points.forEach((item) => {
-            this.drawCircle(item[0], item[1], 2)
+            this.drawCircle(item[0], item[1], highlighted ? 4 : 2, color)
             if (previousPointX === 0) {
               previousPointX = item[0]
               previousPointY = item[1]
             } else {
-              this.drawLine(item[0], item[1], previousPointX, previousPointY)
+              this.drawLine(item[0], item[1], previousPointX, previousPointY, color, lineWidth)
               previousPointX = item[0]
               previousPointY = item[1]
             }
@@ -644,11 +674,10 @@ export default {
             item[1] > polygonMaxY ? polygonMaxY = item[1] : null
           })
           // 标签绘制
-          c.fillStyle = 'red'
+          c.fillStyle = color
           c.font = '14px sans-serif'
           c.fillText(annotationItem.name, polygonMinX, polygonMinY + (polygonMaxY - polygonMinY) / 2)
-          this.drawLine(previousPointX, previousPointY, firstPointX, firstPointY)
-        })
+          this.drawLine(previousPointX, previousPointY, firstPointX, firstPointY, color, lineWidth)
       })
     },
 
@@ -798,6 +827,8 @@ export default {
       this.points = []
       this.scale = 1
       this.isEdit = false
+      this.highlightedShape = ''
+      this.canvasImage = null
       const finds = this.imageList.findIndex(i => i.id === this.fileId)
       this.currentIndex = index || (finds === -1 ? 1 : finds + 1)
       console.log(this.imageList, this.currentIndex - 1, this.imageList[this.currentIndex - 1])
@@ -1009,6 +1040,7 @@ export default {
     // 删除某个标记点
     deletePoint(index, item, name) {
       item.splice(index, 1)
+      this.highlightedShape = ''
       this.isEdit = true
       this.drawImg()
       // 文本检测，如果标签下没有标记，则删除该标签
