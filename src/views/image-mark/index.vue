@@ -16,7 +16,8 @@
             <p class="annotation-operate-number">{{ currentIndex }} /&nbsp;{{ total }}</p>
             <p class="annotation-operate-skip">{{ $t('common.jump') }}&nbsp;&nbsp;<input v-model="skipNumber" class="input-skip" @keyup="replaceSkipNumber($event)">&nbsp;&nbsp;{{ $t('common.sheet') }}</p>
             <el-button type="primary" size="mini" :disabled="canvasLoading" @click="checkHandler('down')">{{ $t('common.next') }}</el-button>
-            <el-button type="primary" size="mini" :disabled="canvasLoading" @click="saveSign">{{ $t('common.save') }}</el-button>
+            <el-button type="primary" size="mini" :disabled="canvasLoading" :loading="saving" @click="saveSign">{{ $t('common.save') }}</el-button>
+            <span class="auto-save-status">{{ autoSaveStatus }}</span>
           </div>
           <el-radio-group v-model="isPolygon" class="oper-btn" @change="jumpHint">
             <el-radio label="polygon" :disabled="!isCanOperate">{{ $t('common.polygon') }}</el-radio>
@@ -120,6 +121,12 @@ export default {
       pictureId: '', // 正在操作的图片的id
       pictureInfo: {}, // 图片信息
       isEdit: false, // 图片是否修改
+      autoSaveTimer: null,
+      saveQueue: Promise.resolve(),
+      editVersion: 0,
+      savedVersion: 0,
+      saving: false,
+      saveError: null,
       tagsLoading: false,
       canvasLoading: false, // canvasloading
       imageList: [],
@@ -199,6 +206,12 @@ export default {
     }
   },
   computed: {
+    autoSaveStatus() {
+      if (this.saving) return '自动保存中...'
+      if (this.saveError) return '自动保存失败，请重试'
+      if (this.isEdit) return '待自动保存'
+      return '已保存'
+    },
     inputRules() {
       return {
         textName: [
@@ -247,12 +260,70 @@ export default {
     this.spaceId = _localStorage.space_id
   },
   async mounted() {
+    window.addEventListener('beforeunload', this.handleBeforeUnload)
     await this.getImageList()
     // 获取标注信息
     // await this.getTag()
     this.getAnnotationInfo()
   },
+  beforeDestroy() {
+    if (this.autoSaveTimer) window.clearTimeout(this.autoSaveTimer)
+    window.removeEventListener('beforeunload', this.handleBeforeUnload)
+  },
+  beforeRouteLeave(to, from, next) {
+    this.flushAutoSave()
+      .then(() => next())
+      .catch(() => {
+        this.showSaveError()
+        next(false)
+      })
+  },
   methods: {
+    handleBeforeUnload(event) {
+      if (!this.isEdit && !this.saving) return
+      event.preventDefault()
+      event.returnValue = ''
+    },
+    markDirty() {
+      this.isEdit = true
+      this.editVersion += 1
+      this.saveError = null
+      if (this.autoSaveTimer) window.clearTimeout(this.autoSaveTimer)
+      this.autoSaveTimer = window.setTimeout(() => {
+        this.flushAutoSave().catch(() => this.showSaveError())
+      }, 800)
+    },
+    flushAutoSave(force = false) {
+      if (this.autoSaveTimer) window.clearTimeout(this.autoSaveTimer)
+      this.autoSaveTimer = null
+      if (!this.isCanOperate) return Promise.resolve()
+      const version = this.editVersion
+      if (!force && !this.isEdit) return this.saveQueue
+      this.saveQueue = this.saveQueue.catch(() => {}).then(async () => {
+        if (!force && this.savedVersion >= version) return
+        this.saving = true
+        try {
+          await this.saveImgInfo()
+          this.savedVersion = Math.max(this.savedVersion, version)
+          this.saveError = null
+          if (this.editVersion === version) this.isEdit = false
+        } catch (error) {
+          this.saveError = error
+          this.isEdit = true
+          throw error
+        } finally {
+          this.saving = false
+        }
+      })
+      return this.saveQueue
+    },
+    showSaveError() {
+      this.$message({
+        showClose: true,
+        message: '自动保存失败，请重试',
+        type: 'error'
+      })
+    },
     async getImageList() {
       const res = await getImageList(this.spaceId, this.annotationId)
       this.imageList = res.data.data || []
@@ -321,6 +392,7 @@ export default {
     // label选择
     changeLabelSelected(item) {
       this.annotationChecked = item
+      if (this.noSign) this.markDirty()
     },
     operateExpend(item) {
       item.expend = !item.expend
@@ -654,7 +726,6 @@ export default {
 
     // 将相关数据存入points变量传给后端(矩形)
     recordData(name = '') { // 选择标签or文本检测自己输入标签
-      this.isEdit = true
       const x1 = this.mouse.originX
       const y1 = this.mouse.originY
       const x2 = this.mouse.originX + this.width
@@ -704,12 +775,12 @@ export default {
         this.annotationChecked.property = property
         this.annotationChecked.annotation_info.shapes.push(shapesItem)
       }
+      this.markDirty()
     },
 
     // 将相关数据存入points变量传给后端(多边形)
     recordPolygonData(name = '') { // 以此分辨是否为选择标签or输入标签
       console.log(111113333333)
-      this.isEdit = true
       const points = this.polygonPoints
 
       const imageWidth = String(this.imgWidth)
@@ -744,6 +815,7 @@ export default {
         this.annotationChecked.property = property
         this.annotationChecked.annotation_info.shapes.push(shapesItem)
       }
+      this.markDirty()
     },
 
     // 重写points的结构, 转换成符合后端需求的格式。（此段代码可以优化 -> 与recordData/recordPolygonData方法合并）
@@ -798,6 +870,7 @@ export default {
       this.points = []
       this.scale = 1
       this.isEdit = false
+      this.saveError = null
       const finds = this.imageList.findIndex(i => i.id === this.fileId)
       this.currentIndex = index || (finds === -1 ? 1 : finds + 1)
       console.log(this.imageList, this.currentIndex - 1, this.imageList[this.currentIndex - 1])
@@ -973,7 +1046,7 @@ export default {
       })
       imgInfo.label_info = annotation_info
       console.log('imgInfo', imgInfo)
-      saveImgInfo(this.spaceId, this.pictureInfo.annotation_task_id, imgInfo).then(() => {
+      return saveImgInfo(this.spaceId, this.pictureInfo.annotation_task_id, imgInfo).then(() => {
         console.log('save finish !', new Date().getTime())
       })
     },
@@ -981,21 +1054,24 @@ export default {
     async checkHandler(status) {
       this.componentsType === 'text_detect' && this.resetInputDialog()
       this.searchTag('')
-      if (this.isEdit || this.noSign) {
-        // 非管理者or协作者不走保存接口
-        // if (this.isCanOperate) {
-        //   await this.saveImgInfo()
-        // }
-        this.annotationLabelList = []
-        status === 'up' ? this.previousImg() : this.nextImg('init')
-      } else {
-        this.annotationLabelList = []
-        status === 'up' ? this.previousImg() : this.nextImg()
+      const useInit = this.isEdit || this.noSign
+      try {
+        await this.flushAutoSave(this.noSign)
+      } catch (error) {
+        this.showSaveError()
+        return
       }
+      this.annotationLabelList = []
+      status === 'up' ? this.previousImg() : this.nextImg(useInit ? 'init' : undefined)
     },
     async saveSign() {
       if (this.isCanOperate) {
-        await this.saveImgInfo()
+        try {
+          await this.flushAutoSave(true)
+        } catch (error) {
+          this.showSaveError()
+          return
+        }
         this.$message({
           showClose: true,
           message: this.$t('common.saveSuccess'),
@@ -1009,13 +1085,13 @@ export default {
     // 删除某个标记点
     deletePoint(index, item, name) {
       item.splice(index, 1)
-      this.isEdit = true
       this.drawImg()
       // 文本检测，如果标签下没有标记，则删除该标签
       if (this.componentsType === 'text_detect' && item.length === 0) {
         const index = this.annotationLabelList.findIndex(item => item.name === name)
         this.annotationLabelList.splice(index, 1)
       }
+      this.markDirty()
     },
     // 过滤跳转数据
     replaceSkipNumber(e) {
@@ -1026,9 +1102,15 @@ export default {
       }
     },
     // 跳转到xx页
-    skipPageNumber() {
-      this.annotationLabelList = []
+    async skipPageNumber() {
       if (Number(this.skipNumber) > 0 && Number(this.skipNumber) <= Number(this.total)) {
+        try {
+          await this.flushAutoSave(this.noSign)
+        } catch (error) {
+          this.showSaveError()
+          return
+        }
+        this.annotationLabelList = []
         this.getImgInfo(this.skipNumber)
       } else {
         this.$message({
@@ -1078,5 +1160,11 @@ export default {
 </script>
 <style lang="scss" scoped>
 @import './index.scss';
+
+.auto-save-status {
+  margin-left: 8px;
+  color: #909399;
+  font-size: 12px;
+}
 </style>
 
