@@ -33,6 +33,14 @@ export function getImageList(spaceId, annotationId) {
   })
 }
 
+export function getFilteredImageList(spaceId, annotationId, params) {
+  return request({
+    url: `${version}/spaces/${spaceId}/annotation_file/${annotationId}`,
+    method: 'get',
+    params
+  })
+}
+
 /**
    * get image info
    * @param {String} spaceId

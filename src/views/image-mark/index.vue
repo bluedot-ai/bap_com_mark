@@ -95,6 +95,7 @@ import {
   getImgInfo,
   saveImgInfo,
   getImageList,
+  getFilteredImageList,
   getTag
 } from '@/api/image.service'
 
@@ -131,6 +132,7 @@ export default {
       tagsLoading: false,
       canvasLoading: false, // canvasloading
       imageList: [],
+      reviewFilter: null,
       total: 0,
       spaceId: _localStorage.space_id,
       noSign: _localStorage.task_type === 'img_classification', // 图像分类
@@ -260,7 +262,9 @@ export default {
     // 当前用户名
     this.annotationId = _localStorage.annotation_id
     // this.currentIndex = _localStorage.currentIndex
-    this.fileId = _localStorage.file.id
+    const currentFile = _localStorage.file || {}
+    this.fileId = currentFile.id
+    this.reviewFilter = currentFile.review || null
     this.spaceId = _localStorage.space_id
   },
   async mounted() {
@@ -329,9 +333,34 @@ export default {
       })
     },
     async getImageList() {
+      if (this.reviewFilter && (this.reviewFilter.marked !== 'all' || this.reviewFilter.tags)) {
+        this.imageList = await this.getFilteredImageList()
+        this.total = this.imageList.length
+        return
+      }
       const res = await getImageList(this.spaceId, this.annotationId)
       this.imageList = res.data.data || []
       this.total = this.imageList.length || 0
+    },
+    async getFilteredImageList() {
+      const files = []
+      const limit = 200
+      let total = 0
+      do {
+        const res = await getFilteredImageList(this.spaceId, this.annotationId, {
+          data_workspace_id: this.reviewFilter.dataWorkspaceId,
+          marked: this.reviewFilter.marked,
+          tags: this.reviewFilter.tags,
+          offset: files.length,
+          limit
+        })
+        const page = res.data.data || {}
+        const batch = page.data || []
+        files.push(...batch)
+        total = Number(page.total) || files.length
+        if (!batch.length) break
+      } while (files.length < total)
+      return files
     },
     // 根据分辨率获取缩略图首屏数据
     dynamicsizes() {

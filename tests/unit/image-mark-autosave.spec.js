@@ -6,7 +6,7 @@ jest.mock('@/plugins/storage', () => ({
     isCanManage: 'true',
     annotationInfo: '{"id":"task-1","workers":[]}',
     annotation_id: 'annotation-1',
-    file: '{"id":"file-1"}',
+    file: { id: 'file-1' },
     userName: 'tester'
   }
 }))
@@ -15,10 +15,12 @@ jest.mock('@/api/image.service', () => ({
   getImgInfo: jest.fn(),
   saveImgInfo: jest.fn(),
   getImageList: jest.fn(),
+  getFilteredImageList: jest.fn(),
   getTag: jest.fn()
 }))
 
 import ManualAnnotation from '@/views/image-mark/index.vue'
+import { getFilteredImageList } from '@/api/image.service'
 
 function createVm(saveImgInfo) {
   const vm = {
@@ -57,5 +59,27 @@ describe('production manual annotation autosave', () => {
     await vm.saveQueue
     expect(saveImgInfo).toHaveBeenCalledTimes(2)
     expect(vm.isEdit).toBe(false)
+  })
+
+  it('loads every page in the selected review filter', async () => {
+    getFilteredImageList
+      .mockResolvedValueOnce({ data: { data: { data: [{ id: 'file-1' }], total: 2 } } })
+      .mockResolvedValueOnce({ data: { data: { data: [{ id: 'file-2' }], total: 2 } } })
+    const vm = {
+      spaceId: 'space-1',
+      annotationId: 'annotation-1',
+      reviewFilter: { dataWorkspaceId: 'workspace-1', marked: 'False', tags: '' }
+    }
+
+    const files = await ManualAnnotation.methods.getFilteredImageList.call(vm)
+
+    expect(files.map(item => item.id)).toEqual(['file-1', 'file-2'])
+    expect(getFilteredImageList).toHaveBeenNthCalledWith(2, 'space-1', 'annotation-1', {
+      data_workspace_id: 'workspace-1',
+      marked: 'False',
+      tags: '',
+      offset: 1,
+      limit: 200
+    })
   })
 })
