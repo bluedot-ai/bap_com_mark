@@ -354,10 +354,10 @@ export default {
           offset: files.length,
           limit
         })
-        const page = res.data.data || {}
+        const page = res.data || {}
         const batch = page.data || []
         files.push(...batch)
-        total = Number(page.total) || files.length
+        total = Number(page.total_count) || files.length
         if (!batch.length) break
       } while (files.length < total)
       return files
@@ -934,7 +934,9 @@ export default {
       const finds = this.imageList.findIndex(i => i.id === this.fileId)
       this.currentIndex = index || (finds === -1 ? 1 : finds + 1)
       console.log(this.imageList, this.currentIndex - 1, this.imageList[this.currentIndex - 1])
-      this.fileId = this.imageList[this.currentIndex - 1] ? this.imageList[this.currentIndex - 1].id : ''
+      const currentFile = this.imageList[this.currentIndex - 1]
+      this.fileId = currentFile ? currentFile.id : this.fileId
+      if (!this.fileId) return
       const params = {
         annotation_file_id: this.fileId
       }

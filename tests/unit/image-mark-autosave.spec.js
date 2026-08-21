@@ -20,7 +20,7 @@ jest.mock('@/api/image.service', () => ({
 }))
 
 import ManualAnnotation from '@/views/image-mark/index.vue'
-import { getFilteredImageList } from '@/api/image.service'
+import { getFilteredImageList, getImgInfo } from '@/api/image.service'
 
 function createVm(saveImgInfo) {
   const vm = {
@@ -63,8 +63,8 @@ describe('production manual annotation autosave', () => {
 
   it('loads every page in the selected review filter', async () => {
     getFilteredImageList
-      .mockResolvedValueOnce({ data: { data: { data: [{ id: 'file-1' }], total: 2 } } })
-      .mockResolvedValueOnce({ data: { data: { data: [{ id: 'file-2' }], total: 2 } } })
+      .mockResolvedValueOnce({ data: { data: [{ id: 'file-1' }], total_count: 2 } })
+      .mockResolvedValueOnce({ data: { data: [{ id: 'file-2' }], total_count: 2 } })
     const vm = {
       spaceId: 'space-1',
       annotationId: 'annotation-1',
@@ -81,5 +81,23 @@ describe('production manual annotation autosave', () => {
       offset: 1,
       limit: 200
     })
+  })
+
+  it('does not request image detail without a file id', () => {
+    const vm = {
+      points: [],
+      scale: 1,
+      isEdit: false,
+      highlightedShape: '',
+      canvasImage: null,
+      saveError: null,
+      imageList: [],
+      fileId: '',
+      currentIndex: 1
+    }
+
+    ManualAnnotation.methods.getImgInfo.call(vm)
+
+    expect(getImgInfo).not.toHaveBeenCalled()
   })
 })
